@@ -2,660 +2,1147 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Devices — Phone Farm Control</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   :root {
     --bg: #0b0d12;
     --panel: #12151c;
-    --border: rgba(255,255,255,0.08);
+    --panel2: #161a23;
+    --border: rgba(255,255,255,.08);
     --text: #e6e8ee;
     --muted: #8b93a5;
     --green: #34d399;
     --red: #f87171;
     --orange: #fb923c;
+    --amber: #fbbf24;
+  }
+  html, body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif;
+    height: 100dvh; overflow: hidden;
   }
   body {
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
-    height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+    display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  /* Верхняя шапка */
-  header {
+  /* ===== ВЕРХНЯЯ ШАПКА ===== */
+  .topbar {
     background: var(--panel); border-bottom: 1px solid var(--border);
-    padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center;
+    padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center;
     justify-content: space-between; gap: 8px; flex-shrink: 0;
   }
-  .brand h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; display: flex; align-items: center; gap: 6px; }
-  .brand h1 span { font-size: 10px; font-weight: 700; color: var(--green); background: rgba(52,211,153,.12); padding: 2px 6px; border-radius: 99px; }
-  .sub { color: var(--muted); font-size: 10.5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .sub b { color: #d1d5db; font-weight: 600; }
-  .views { color: var(--green); font-weight: 800; }
+  .brand-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .brand-row { display: flex; align-items: center; gap: 6px; }
+  .brand-row h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+  .live-chip {
+    font-size: 9px; font-weight: 800; color: var(--green);
+    background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.25);
+    padding: 1.5px 6px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .live-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 1.2s infinite; }
+  .subline { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subline b { color: #d1d5db; font-weight: 600; }
+  .views-num { color: var(--green); font-weight: 800; }
 
+  .actions-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+
+  /* ===== КНОПКИ ===== */
   .btn {
     background: rgba(255,255,255,.05); color: var(--text);
-    border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px;
-    font-size: 11px; font-weight: 700; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    border: 1px solid var(--border); padding: 6px 9px; border-radius: 8px;
+    font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; user-select: none;
+    transition: background .15s, transform .1s;
   }
-  .btn:active { transform: scale(.97); }
+  .btn:active { transform: scale(.96); }
   .btn.white { background: #f3f4f6; color: #090b10; border-color: #f3f4f6; }
   .btn.orange { background: #ea580c; color: #fff; border-color: #ea580c; }
   .btn.live { border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.1); color: #6ee7b7; border-radius: 99px; }
+  .btn.ghost { background: transparent; }
+  .btn.small { padding: 4px 7px; font-size: 10px; }
+  .btn.active { background: #272d3b; border-color: #3b4358; color: #fff; }
+  .btn.white.active { background: #ea580c; color: #fff; border-color: #ea580c; }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 1.1s infinite; }
-  @keyframes pulse { 50% { opacity: .3; } }
+  @keyframes pulse { 50% { opacity: .25; transform: scale(.85); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Панель управления */
+  /* ===== ВТОРАЯ ПАНЕЛЬ ===== */
   .toolbar {
     background: #0f1218; border-bottom: 1px solid var(--border);
-    padding: 7px 12px; display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: space-between; gap: 6px; flex-shrink: 0; font-size: 11px;
+    padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 6px; flex-shrink: 0;
   }
-  .pill-group { display: flex; background: rgba(255,255,255,.04); border: 1px solid var(--border); border-radius: 9px; padding: 2px; gap: 2px; }
+  .toolbar-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .pill-group { display: flex; background: rgba(255,255,255,.04); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 1px; }
   .pill-btn {
     background: transparent; color: var(--muted); border: none;
-    padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
+    padding: 4px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
   }
   .pill-btn.active { background: #272d3b; color: #fff; }
+  .search-input {
+    background: rgba(0,0,0,.35); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 8px; color: var(--text);
+    font-size: 10.5px; width: 130px; outline: none;
+  }
+  .search-input:focus { border-color: #ea580c; }
+  .chk-label { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); cursor: pointer; }
+  .chk-label input { accent-color: #ea580c; }
 
-  main { flex: 1; overflow-y: auto; padding: 10px; background: var(--bg); }
+  /* ===== ОСНОВНАЯ СЦЕНА ===== */
+  main {
+    flex: 1; overflow-y: auto; padding: 9px;
+    background: var(--bg); -webkit-overflow-scrolling: touch;
+  }
 
-  /* Сетки разных масштабов */
   .grid { display: grid; }
-  .zoom-24 .grid { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; }
-  .zoom-39 .grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 9px; }
-  .zoom-380 .grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
-  .zoom-3839 .grid { grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 2.5px; }
+  .zoom-12 .grid { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 10px; }
+  .zoom-24 .grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+  .zoom-39 .grid { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 7px; }
+  .zoom-100 .grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; }
+  .zoom-380 .grid { grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 3px; }
+  .zoom-3839 .grid { grid-template-columns: repeat(auto-fill, minmax(13.5px, 1fr)); gap: 1.5px; }
 
-  /* Карточка устройства */
-  .device { display: flex; flex-direction: column; cursor: pointer; }
-  .phone-frame {
+  /* ===== КАРТОЧКА ТЕЛЕФОНА ===== */
+  .device-card {
+    display: flex; flex-direction: column; cursor: pointer;
+    content-visibility: auto; contain-intrinsic-size: 100px 200px;
+    transition: transform .12s;
+  }
+  .device-card:active { transform: scale(.97); }
+
+  .phone-body {
     position: relative; width: 100%; aspect-ratio: 9 / 19;
-    background: #06070a; border-radius: 14px; padding: 2.5px;
-    border: 1px solid rgba(255,255,255,.12);
-    box-shadow: 0 4px 14px rgba(0,0,0,.45);
-    overflow: hidden; transition: border-color .15s, transform .15s;
+    background: #050609; border-radius: 13px; padding: 2px;
+    border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 4px 12px rgba(0,0,0,.5);
+    overflow: hidden;
   }
-  .device.selected .phone-frame { border-color: #f97316; box-shadow: 0 0 0 1px #f97316, 0 0 14px rgba(249,115,22,.25); }
-  .device.problem .phone-frame { border-color: rgba(248,113,113,.45); }
+  .device-card.selected .phone-body {
+    border-color: #f97316;
+    box-shadow: 0 0 0 1.5px #f97316, 0 0 14px rgba(249,115,22,.35);
+  }
+  .device-card.problem .phone-body {
+    border-color: rgba(248,113,113,.55);
+  }
 
-  .screen {
+  .phone-screen {
     position: relative; width: 100%; height: 100%;
-    border-radius: 11.5px; overflow: hidden; background: #101218;
+    border-radius: 11px; overflow: hidden; background: #11131a;
   }
+  .zoom-100 .phone-body { border-radius: 6px; padding: 1px; border-width: .5px; }
+  .zoom-100 .phone-screen { border-radius: 5px; }
+  .zoom-380 .phone-body { border-radius: 4px; padding: 1px; border-width: .5px; }
+  .zoom-380 .phone-screen { border-radius: 3px; }
+  .zoom-3839 .phone-body { border-radius: 2.5px; padding: 0.5px; border-width: .5px; box-shadow: none; }
+  .zoom-3839 .phone-screen { border-radius: 2px; }
 
-  .screen img.bg-photo {
+  .screen-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 1; display: block;
+  }
+  .screen-video {
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; z-index: 1;
   }
-  .screen video.real-vid {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; z-index: 1;
+
+  /* Плавное затемнение как в Reels */
+  .reel-shade {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 58%, rgba(0,0,0,.82) 100%);
   }
 
-  /* Как в реальном Reels: плавное затемнение и UI */
-  .reel-gradient {
-    position: absolute; inset: 0; z-index: 2;
-    background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 58%, rgba(0,0,0,.82) 100%);
+  .phone-notch {
+    position: absolute; top: 4.5px; left: 50%; transform: translateX(-50%);
+    width: 24px; height: 6px; background: #000; border-radius: 99px; z-index: 6;
   }
-
-  .status-bar {
-    position: absolute; top: 5px; left: 7px; right: 7px; z-index: 4;
+  .status-strip {
+    position: absolute; top: 4px; left: 5px; right: 5px; z-index: 5;
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 6.5px; font-weight: 700; color: rgba(255,255,255,.9);
-    text-shadow: 0 1px 2px rgba(0,0,0,.8);
-  }
-  .island {
-    position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
-    width: 28px; height: 7px; background: #000; border-radius: 99px; z-index: 5;
+    font-size: 5.5px; font-weight: 700; color: rgba(255,255,255,.9);
+    text-shadow: 0 1px 2px rgba(0,0,0,.9); pointer-events: none;
   }
 
-  /* Правая панель иконок Reels */
-  .reel-rail {
-    position: absolute; right: 4px; bottom: 26px; z-index: 4;
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    color: #fff; font-size: 6.5px; font-weight: 700;
-    text-shadow: 0 1px 2px rgba(0,0,0,.9);
+  .badge {
+    position: absolute; top: 15px; left: 4px; z-index: 6;
+    font-size: 5.5px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase;
+    padding: 1.5px 3.5px; border-radius: 4px; color: #fff;
+    backdrop-filter: blur(3px); pointer-events: none;
+  }
+  .badge.live { background: rgba(16,185,129,.88); }
+  .badge.posting { background: rgba(234,88,12,.9); }
+  .badge.problem { background: rgba(239,68,68,.92); }
+  .badge.ready { background: rgba(0,0,0,.52); color: rgba(255,255,255,.85); }
+
+  /* Кружок выбора на карточке */
+  .select-dot {
+    position: absolute; top: 13px; right: 4px; z-index: 8;
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,.75);
+    background: rgba(0,0,0,.4); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; color: #fff; padding: 0; line-height: 1;
+  }
+  .select-dot.on { background: #ea580c; border-color: #fff; }
+
+  /* Правая панель Reels */
+  .rail {
+    position: absolute; right: 3px; bottom: 22px; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    color: #fff; font-size: 5.5px; font-weight: 700;
+    text-shadow: 0 1px 2px rgba(0,0,0,.95); pointer-events: none;
   }
   .rail-item { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-  .rail-icon { font-size: 10px; line-height: 1; }
-  .avatar-mini {
-    width: 15px; height: 15px; border-radius: 50%;
-    border: 1.5px solid #fff; background: #333; overflow: hidden;
+  .rail-ico { font-size: 9px; line-height: 1; }
+  .rail-avatar {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 1.2px solid #fff; background: #ef4444;
     display: flex; align-items: center; justify-content: center;
-    font-size: 7px; font-weight: 900;
+    font-size: 6px; font-weight: 900;
   }
 
-  /* Нижняя подпись внутри рилса */
-  .reel-caption {
-    position: absolute; left: 6px; right: 32px; bottom: 6px; z-index: 4;
-    color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.95);
+  /* Нижняя подпись рилса */
+  .reel-cap {
+    position: absolute; left: 4.5px; right: 26px; bottom: 4.5px; z-index: 5;
+    color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.95); pointer-events: none;
   }
-  .reel-user { font-size: 7.5px; font-weight: 800; display: flex; align-items: center; gap: 3px; }
+  .reel-handle { font-size: 6.5px; font-weight: 800; display: flex; align-items: center; gap: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .reel-text {
-    font-size: 6.5px; opacity: .88; margin-top: 1.5px;
+    font-size: 5.5px; opacity: .88; margin-top: 1px; line-height: 1.22;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    line-height: 1.25;
   }
-  .reel-audio { font-size: 6px; opacity: .75; margin-top: 2px; display: flex; align-items: center; gap: 2px; }
+  .reel-audio { font-size: 5px; opacity: .72; margin-top: 1.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* Бейдж статуса поверх экрана (аккуратный) */
-  .badge {
-    position: absolute; top: 14px; left: 5px; z-index: 5;
-    font-size: 6px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase;
-    padding: 1.5px 4px; border-radius: 4px;
-    backdrop-filter: blur(4px);
-  }
-  .badge.live { background: rgba(16,185,129,.85); color: #fff; }
-  .badge.posting { background: rgba(234,88,12,.9); color: #fff; }
-  .badge.problem { background: rgba(239,68,68,.9); color: #fff; }
-  .badge.ready { background: rgba(0,0,0,.55); color: rgba(255,255,255,.8); }
-
-  /* Подпись под телефоном как в оригинале */
-  .device-meta {
-    margin-top: 4px; padding: 0 2px;
-    display: flex; flex-direction: column; gap: 1px;
-  }
-  .device-meta-top {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 8.5px; font-weight: 700; color: #d1d5db;
-  }
-  .device-meta-sub {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 7.5px; color: var(--muted);
-  }
-  .st-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; margin-right: 3px; }
+  /* Подпись под телефоном (как на скрине) */
+  .card-meta { margin-top: 3.5px; padding: 0 1px; display: flex; flex-direction: column; gap: 1px; }
+  .meta-top { display: flex; justify-content: space-between; align-items: center; font-size: 7.5px; font-weight: 700; color: #d1d5db; }
+  .meta-top .id { color: var(--muted); font-weight: 600; }
+  .meta-bot { display: flex; justify-content: space-between; align-items: center; font-size: 6.8px; font-weight: 700; color: var(--muted); }
+  .st-dot { width: 4.5px; height: 4.5px; border-radius: 50%; display: inline-block; margin-right: 2.5px; flex-shrink: 0; }
   .st-ready { background: #6b7280; }
   .st-live { background: var(--green); }
   .st-posting { background: var(--orange); }
   .st-problem { background: var(--red); }
+  .st-text-ready { color: var(--muted); }
+  .st-text-live { color: var(--green); }
+  .st-text-posting { color: var(--orange); }
+  .st-text-problem { color: var(--red); }
 
-  /* Плотные режимы 380 и 3839 */
-  .zoom-380 .phone-frame { border-radius: 4px; padding: 1px; border-width: 0.5px; }
-  .zoom-380 .screen { border-radius: 3px; }
-  .zoom-380 .island, .zoom-380 .status-bar, .zoom-380 .reel-rail,
-  .zoom-380 .reel-caption, .zoom-380 .badge, .zoom-380 .device-meta { display: none; }
-  .zoom-380 .tile-dot {
-    position: absolute; bottom: 1px; left: 50%; transform: translateX(-50%);
-    width: 3px; height: 3px; border-radius: 50%; z-index: 5;
+  /* Плотные режимы 100 / 380 / 3839 */
+  .compact-card .status-strip,
+  .compact-card .phone-notch,
+  .compact-card .reel-shade,
+  .compact-card .rail,
+  .compact-card .reel-cap,
+  .compact-card .badge,
+  .compact-card .select-dot { display: none; }
+
+  .compact-card .mini-dot {
+    position: absolute; bottom: 1.5px; left: 50%; transform: translateX(-50%);
+    width: 3.5px; height: 3.5px; border-radius: 50%; z-index: 6;
+    box-shadow: 0 0 4px rgba(0,0,0,.8);
+  }
+  .macro-wall-card .mini-dot {
+    width: 2.5px; height: 2.5px; bottom: 0.5px;
+  }
+  .macro-wall-card .card-meta { display: none; }
+  .macro-wall-card .phone-body { content-visibility: auto; }
+
+  /* Плавающая метка в центре макро-стены */
+  .macro-float-badge {
+    position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%);
+    z-index: 20; pointer-events: none;
+    background: linear-gradient(90deg, #f59e0b, #dc2626);
+    color: #fff; font-size: 11px; font-weight: 900; letter-spacing: .4px;
+    padding: 4px 12px; border-radius: 99px;
+    box-shadow: 0 0 26px rgba(239,68,68,.85), 0 2px 8px rgba(0,0,0,.6);
+    border: 1px solid rgba(255,255,255,.35);
   }
 
-  .zoom-3839 .grid { grid-template-columns: repeat(auto-fill, minmax(16px, 1fr)); gap: 2px; }
-  .zoom-3839 .phone-frame { border-radius: 3px; padding: 0.5px; border-color: rgba(255,255,255,.15); }
-  .zoom-3839 .screen { border-radius: 2px; }
-  .zoom-3839 .island, .zoom-3839 .status-bar, .zoom-3839 .reel-rail,
-  .zoom-3839 .reel-caption, .zoom-3839 .badge, .zoom-3839 .device-meta { display: none; }
-  .zoom-3839 .tile-dot {
-    position: absolute; bottom: 0.5px; left: 50%; transform: translateX(-50%);
-    width: 2.5px; height: 2.5px; border-radius: 50%; z-index: 5;
-  }
-
-  /* Список List */
-  .list-view { display: flex; flex-direction: column; gap: 5px; max-width: 820px; margin: 0 auto; }
+  /* ===== LIST VIEW ===== */
+  .list-view { display: flex; flex-direction: column; gap: 4px; max-width: 840px; margin: 0 auto; }
   .list-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 10px; background: var(--panel); border: 1px solid var(--border);
-    border-radius: 9px; font-size: 11px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 7px 9px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 10.5px; cursor: pointer;
   }
-  .list-row.sel { border-color: #f97316; background: rgba(249,115,22,.08); }
-  .list-left { display: flex; align-items: center; gap: 8px; }
+  .list-row.sel { border-color: #f97316; background: rgba(249,115,22,.09); }
+  .list-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .list-left b { white-space: nowrap; }
+  .list-left span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* Дашборд 499M */
+  /* ===== STUDIO (SPLIT CAMPAIGN) ===== */
+  .studio-wrap { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .studio-phone-box {
+    display: flex; flex-direction: column; align-items: center;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px;
+  }
+  .studio-phone {
+    position: relative; width: 185px; aspect-ratio: 9 / 19;
+    background: #000; border-radius: 24px; padding: 5px;
+    border: 2px solid #2b303c; box-shadow: 0 12px 32px rgba(0,0,0,.65);
+  }
+  .studio-phone-screen {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 19px; overflow: hidden; background: #11131a;
+  }
+  .studio-phone .phone-notch { width: 44px; height: 11px; top: 9px; }
+  .studio-phone .status-strip { font-size: 7.5px; top: 9px; left: 10px; right: 10px; }
+  .studio-phone .badge { font-size: 7px; top: 22px; left: 8px; padding: 2px 5px; }
+  .studio-phone .rail { right: 6px; bottom: 44px; gap: 9px; font-size: 7.5px; }
+  .studio-phone .rail-ico { font-size: 13px; }
+  .studio-phone .rail-avatar { width: 20px; height: 20px; font-size: 9px; }
+  .studio-phone .reel-cap { left: 8px; right: 34px; bottom: 9px; }
+  .studio-phone .reel-handle { font-size: 9.5px; }
+  .studio-phone .reel-text { font-size: 8px; -webkit-line-clamp: 3; }
+  .studio-phone .reel-audio { font-size: 7px; }
+  .studio-phone-nav { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
+
+  .studio-panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; }
+  .panel-head h2 { font-size: 13px; font-weight: 800; }
+  .pill-count { background: rgba(249,115,22,.18); color: #fb923c; border: 1px solid rgba(249,115,22,.35); font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; }
+
+  .acc-list {
+    max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+    background: rgba(0,0,0,.25); border: 1px solid var(--border); border-radius: 9px; padding: 5px;
+  }
+  .acc-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 5px;
+    padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,.03);
+    font-size: 10px; cursor: pointer;
+  }
+  .acc-row.on { background: rgba(249,115,22,.14); border: 1px solid rgba(249,115,22,.35); }
+  .acc-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .acc-left span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chk-box {
+    width: 12px; height: 12px; border-radius: 3.5px; border: 1.5px solid #64748b;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 8px; flex-shrink: 0;
+  }
+  .acc-row.on .chk-box { background: #ea580c; border-color: #ea580c; color: #fff; }
+
+  .seg-tabs { display: flex; gap: 4px; background: rgba(0,0,0,.25); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+  .seg-tab {
+    flex: 1; text-align: center; padding: 6px; border-radius: 6px; border: none;
+    background: transparent; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .seg-tab.active { background: #f3f4f6; color: #090b10; }
+
+  .field-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); margin-bottom: 3px; display: block; }
+  .caption-box, .select-box {
+    width: 100%; background: #0c0e14; border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px; color: var(--text); font-size: 11px;
+    font-family: inherit; outline: none;
+  }
+  .caption-box:focus, .select-box:focus { border-color: #ea580c; }
+  .plat-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .plat-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;
+    border-radius: 99px; border: 1px solid var(--border); background: rgba(255,255,255,.03);
+    font-size: 10px; font-weight: 700; cursor: pointer; color: var(--muted);
+  }
+  .plat-chip.on { border-color: rgba(52,211,153,.45); background: rgba(52,211,153,.12); color: #6ee7b7; }
+  .plat-chip input { accent-color: #10b981; }
+
+  /* ===== DASHBOARD 499M ===== */
   .dashboard {
     background: #f5f2eb; color: #171717; border-radius: 16px;
-    padding: 20px; max-width: 820px; margin: 0 auto;
-    box-shadow: 0 12px 40px rgba(0,0,0,.5);
+    padding: 18px; max-width: 840px; margin: 0 auto 20px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.55);
   }
   .dash-nav {
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid #d4d0c7; padding-bottom: 12px; margin-bottom: 18px;
-    font-size: 12px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    border-bottom: 1px solid #d9d4c9; padding-bottom: 10px; margin-bottom: 16px; flex-wrap: wrap;
   }
-  .dash-logo { color: #dc2626; font-weight: 900; font-size: 16px; }
-  .dash-hey { font-size: 13px; font-weight: 800; color: #404040; letter-spacing: .5px; }
+  .dash-logo { color: #dc2626; font-weight: 900; font-size: 17px; display: flex; align-items: center; gap: 5px; }
+  .dash-logo i { width: 18px; height: 18px; border-radius: 50%; background: #dc2626; color: #fff; font-style: normal; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; }
+  .dash-links { display: flex; gap: 12px; font-size: 11px; font-weight: 700; color: #525252; flex-wrap: wrap; }
+  .dash-links .on { color: #dc2626; border-bottom: 2px solid #dc2626; padding-bottom: 2px; }
+  .dash-hey { font-size: 12.5px; font-weight: 800; color: #404040; letter-spacing: .4px; }
   .dash-views {
-    font-size: clamp(28px, 7vw, 54px); font-weight: 900; color: #10b981;
-    letter-spacing: -1px; margin: 4px 0; font-variant-numeric: tabular-nums;
+    font-size: clamp(30px, 7.2vw, 54px); font-weight: 900; color: #10b981;
+    letter-spacing: -1px; margin: 4px 0; font-variant-numeric: tabular-nums; line-height: 1.05;
   }
-  .dash-pills { display: flex; gap: 6px; align-items: center; font-size: 10px; font-weight: 800; }
+  .dash-pills { display: flex; gap: 6px; align-items: center; font-size: 10px; font-weight: 800; flex-wrap: wrap; }
   .dash-pill-green { background: #d1fae5; color: #047857; padding: 2px 7px; border-radius: 99px; }
-  .dash-pill-live { background: #fee2e2; color: #b91c1c; padding: 2px 7px; border-radius: 99px; }
-  .dash-sub { font-size: 11px; color: #6b7280; margin-bottom: 14px; }
-  .dash-tabs { display: flex; gap: 5px; margin-bottom: 14px; flex-wrap: wrap; }
-  .dash-tab { font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 6px; background: #fff; border: 1px solid #e5e0d5; }
+  .dash-pill-live { background: #fee2e2; color: #b91c1c; padding: 2px 7px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px; }
+  .dash-pill-live i { width: 5px; height: 5px; border-radius: 50%; background: #ef4444; display: inline-block; animation: pulse 1s infinite; }
+  .dash-sub { font-size: 11px; color: #6b7280; margin-top: 5px; }
+  .dash-tabs { display: flex; gap: 5px; margin: 14px 0 12px; flex-wrap: wrap; }
+  .dash-tab { font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 6px; background: #fff; border: 1px solid #e5e0d5; color: #404040; cursor: pointer; }
   .dash-tab.active { background: #171717; color: #fff; border-color: #171717; }
   .chart-box {
-    height: 120px; background: linear-gradient(180deg, rgba(239,68,68,.14), transparent);
-    border: 1px solid rgba(239,68,68,.25); border-radius: 12px; padding: 8px;
-    margin-bottom: 16px;
+    height: 128px; background: linear-gradient(180deg, rgba(239,68,68,.14), transparent);
+    border: 1px solid rgba(239,68,68,.25); border-radius: 12px; padding: 8px; margin-bottom: 14px;
   }
+  .dash-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 14px; }
+  @media (max-width: 520px) { .dash-kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card { background: #fff; border: 1px solid #e5e0d5; border-radius: 10px; padding: 8px 9px; }
+  .kpi-card small { display: block; font-size: 9px; color: #78716c; font-weight: 700; text-transform: uppercase; }
+  .kpi-card b { font-size: 14px; font-weight: 900; color: #171717; }
   .platforms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .plat-card {
     background: #fff; border: 1px solid #e5e0d5; border-radius: 10px;
     padding: 9px 10px; display: flex; justify-content: space-between; align-items: center;
     font-size: 11px; font-weight: 700;
   }
+  .plat-card .p-ico { width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; margin-right: 6px; }
+  .plat-left { display: flex; align-items: center; }
 
-  /* Модалка крупного просмотра */
+  /* ===== ТЕРМИНАЛ СОБЫТИЙ ===== */
+  .activity-bar {
+    background: #0d1016; border-top: 1px solid var(--border);
+    padding: 4px 10px; font-size: 9.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #94a3b8; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; flex-shrink: 0; white-space: nowrap; overflow: hidden;
+  }
+  .activity-bar .log-line { overflow: hidden; text-overflow: ellipsis; }
+  .activity-bar .log-time { color: #64748b; margin-right: 4px; }
+  .activity-bar .log-ok { color: #34d399; }
+  .activity-bar .log-warn { color: #fbbf24; }
+  .activity-bar .log-info { color: #60a5fa; }
+  .activity-bar .log-badge { background: rgba(255,255,255,.06); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 8.5px; color: #cbd5e1; flex-shrink: 0; }
+
+  .log-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+    background: #0d1016; border-top: 1px solid #2b303c;
+    border-radius: 16px 16px 0 0; max-height: 55dvh;
+    display: flex; flex-direction: column; transform: translateY(105%);
+    transition: transform .25s ease; box-shadow: 0 -10px 40px rgba(0,0,0,.7);
+  }
+  .log-sheet.open { transform: translateY(0); }
+  .log-sheet-head {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 800;
+  }
+  .log-body {
+    overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; line-height: 1.35;
+  }
+
+  /* ===== МОДАЛКА ИНСПЕКТОРА ===== */
   .modal {
     position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.82);
-    backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px;
+    backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 14px;
   }
   .modal.open { display: flex; }
   .modal-card {
-    width: 270px; background: #141720; border: 1px solid var(--border);
-    border-radius: 26px; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    width: 292px; max-width: 100%; background: #141720; border: 1px solid var(--border);
+    border-radius: 22px; padding: 10px; display: flex; flex-direction: column; gap: 9px;
     box-shadow: 0 24px 70px #000;
   }
   .modal-screen {
     position: relative; width: 100%; aspect-ratio: 9 / 19;
-    border-radius: 20px; overflow: hidden; background: #000;
+    border-radius: 16px; overflow: hidden; background: #000;
   }
   .modal-screen video, .modal-screen img {
-    width: 100%; height: 100%; object-fit: cover;
+    width: 100%; height: 100%; object-fit: cover; display: block;
   }
-  .modal-screen .status-bar { font-size: 10px; top: 10px; left: 12px; right: 12px; }
-  .modal-screen .island { width: 54px; height: 14px; top: 8px; }
-  .modal-screen .reel-rail { right: 8px; bottom: 54px; gap: 12px; font-size: 9px; }
-  .modal-screen .rail-icon { font-size: 16px; }
-  .modal-screen .avatar-mini { width: 24px; height: 24px; font-size: 11px; }
-  .modal-screen .reel-caption { left: 10px; right: 46px; bottom: 12px; }
-  .modal-screen .reel-user { font-size: 11px; }
-  .modal-screen .reel-text { font-size: 9.5px; -webkit-line-clamp: 3; }
-  .modal-screen .reel-audio { font-size: 8.5px; }
-  .modal-actions { display: flex; gap: 6px; }
-  .modal-actions .btn { flex: 1; justify-content: center; padding: 8px; }
+  .modal-screen .status-strip { font-size: 9px; top: 9px; left: 11px; right: 11px; }
+  .modal-screen .phone-notch { width: 52px; height: 13px; top: 7px; }
+  .modal-screen .badge { font-size: 8px; top: 22px; left: 8px; padding: 2.5px 6px; }
+  .modal-screen .rail { right: 7px; bottom: 50px; gap: 11px; font-size: 8.5px; }
+  .modal-screen .rail-ico { font-size: 15px; }
+  .modal-screen .rail-avatar { width: 23px; height: 23px; font-size: 10px; }
+  .modal-screen .reel-cap { left: 9px; right: 42px; bottom: 11px; }
+  .modal-screen .reel-handle { font-size: 10.5px; }
+  .modal-screen .reel-text { font-size: 8.5px; -webkit-line-clamp: 3; }
+  .modal-screen .reel-audio { font-size: 7.5px; }
+
+  .modal-info { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 9.5px; color: var(--muted); }
+  .modal-info div { background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 7px; padding: 4px 6px; }
+  .modal-info b { color: #e2e8f0; display: block; font-size: 10px; margin-top: 1px; }
+  .modal-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+  .modal-actions .btn { flex: 1; justify-content: center; padding: 7px; font-size: 10.5px; }
+
+  /* Тост */
+  .toast {
+    position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%) translateY(20px);
+    background: #1f2430; color: #fff; border: 1px solid #3b4358;
+    padding: 7px 14px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    z-index: 150; opacity: 0; pointer-events: none; transition: all .22s ease;
+    box-shadow: 0 8px 24px rgba(0,0,0,.6); white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="brand">
-    <h1>Devices <span>● LIVE FARM</span></h1>
-    <div class="sub">
-      <b>3,839 phones</b> · <b><span id="slots">18,059</span> of 18,096 slots used</b> ·
-      👁 <span id="views" class="views">501,250,442</span>
+<!-- ШАПКА -->
+<header class="topbar">
+  <div class="brand-left">
+    <div class="brand-row">
+      <h1>📱 Devices</h1>
+      <span class="live-chip"><i></i>LIVE FARM</span>
+    </div>
+    <div class="subline">
+      <b>3,839 phones</b> · <b><span id="slotsUsed">18,059</span> of 18,096 slots</b> ·
+      👁 <span id="viewsCounter" class="views-num">499,291,068</span>
     </div>
   </div>
-  <div style="display:flex;gap:5px;flex-wrap:wrap">
-    <button class="btn" id="dashBtn" onclick="toggleDashboard()">📊 499M Stats</button>
-    <button class="btn" onclick="refreshAll()">↻ Refresh all phones</button>
-    <button class="btn white" onclick="postAction(false)">▶ Post a reel</button>
+  <div class="actions-row">
+    <button class="btn" id="btnAutopilot" onclick="toggleAutopilot()">🤖 Autopilot</button>
+    <button class="btn" onclick="runViralDemo()">🎬 Viral Demo</button>
+    <button class="btn orange" id="btnDash" onclick="toggleDashboard()">📊 499M Stats</button>
   </div>
 </header>
 
-<div class="toolbar">
-  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-    <button class="btn" onclick="selectVisible()">Select all <span id="visCount">39</span></button>
+<!-- ПАНЕЛЬ УПРАВЛЕНИЯ -->
+<div class="toolbar" id="mainToolbar">
+  <div class="toolbar-group">
+    <button class="btn" onclick="selectAllVisible()">Select all <span id="visCount">39</span></button>
     <button class="btn live" onclick="postAction(true)"><span class="dot"></span>Live on for all</button>
-    <button class="btn orange" onclick="wakeVideos()">🔊 Включить видео</button>
-    <label style="display:flex;align-items:center;gap:4px;color:var(--muted);font-size:10.5px;cursor:pointer">
-      <input type="checkbox" id="probFirst" onchange="render()" style="accent-color:#ea580c"> Problems first
-    </label>
+    <button class="btn white" onclick="postAction(false)">▶ Post a reel</button>
+    <button class="btn" onclick="refreshAll()">↻ Refresh all phones</button>
   </div>
 
-  <div style="display:flex;gap:5px;align-items:center">
-    <div class="pill-group">
+  <div class="toolbar-group">
+    <div class="pill-group" id="zoomPills">
+      <button class="pill-btn" id="z12" onclick="setZoom(12)">12</button>
       <button class="pill-btn" id="z24" onclick="setZoom(24)">24</button>
       <button class="pill-btn active" id="z39" onclick="setZoom(39)">39</button>
+      <button class="pill-btn" id="z100" onclick="setZoom(100)">100</button>
       <button class="pill-btn" id="z380" onclick="setZoom(380)">380</button>
       <button class="pill-btn" id="z3839" onclick="setZoom(3839)">3,839</button>
     </div>
-    <div class="pill-group">
+    <div class="pill-group" id="layoutPills">
       <button class="pill-btn active" id="layTiles" onclick="setLayout('tiles')">Tiles</button>
       <button class="pill-btn" id="layList" onclick="setLayout('list')">List</button>
+      <button class="pill-btn" id="layStudio" onclick="setLayout('studio')">Studio</button>
+    </div>
+    <input class="search-input" id="searchInput" type="search" placeholder="Search phone / account..." oninput="onSearch(this.value)">
+    <label class="chk-label">
+      <input type="checkbox" id="probFirstChk" checked onchange="renderDevices()"> Problems first
+    </label>
+    <div class="pill-group" id="filterPills">
+      <button class="pill-btn active" data-f="all" onclick="setFilter('all')">All</button>
+      <button class="pill-btn" data-f="problem" onclick="setFilter('problem')">Err</button>
+      <button class="pill-btn" data-f="live" onclick="setFilter('live')">Live</button>
+      <button class="pill-btn" data-f="posting" onclick="setFilter('posting')">Post</button>
+      <button class="pill-btn" data-f="ready" onclick="setFilter('ready')">Ready</button>
     </div>
   </div>
 </div>
 
-<main id="main" class="zoom-39">
+<!-- СЦЕНА -->
+<main id="stage">
   <div id="grid" class="grid"></div>
+  <div id="studioBox" style="display:none"></div>
+  <div id="dashboardBox" style="display:none"></div>
 </main>
 
-<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+<!-- ТЕРМИНАЛ СОБЫТИЙ -->
+<div class="activity-bar" onclick="openLogs()">
+  <div class="log-line" id="latestLog">[00:00:00] Инициализация фермы 3,839 телефонов...</div>
+  <span class="log-badge">LOG</span>
+</div>
+
+<!-- ШТОРКА ЛОГОВ -->
+<div class="log-sheet" id="logSheet">
+  <div class="log-sheet-head">
+    <span>Живой терминал фермы</span>
+    <button class="btn small" onclick="closeLogs()">✕ Закрыть</button>
+  </div>
+  <div class="log-body" id="logBody"></div>
+</div>
+
+<!-- МОДАЛКА ИНСПЕКТОРА -->
+<div class="modal" id="inspectorModal" onclick="if(event.target===this)closeInspector()">
   <div class="modal-card">
     <div class="modal-screen" id="modalScreen"></div>
+    <div class="modal-info" id="modalInfo"></div>
     <div class="modal-actions">
-      <button class="btn" id="soundBtn" onclick="toggleSound()">🔇 Звук</button>
-      <button class="btn white" onclick="postFromModal()">▶ Post</button>
-      <button class="btn" onclick="closeModal()">✕</button>
+      <button class="btn" id="btnModalSound" onclick="toggleModalSound()">🔇 Звук</button>
+      <button class="btn" id="btnModalSelect" onclick="toggleModalSelect()">☑ Выбрать</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn orange" onclick="postFromInspector(false)">▶ Post Reel</button>
+      <button class="btn live" onclick="postFromInspector(true)">● Go Live</button>
+      <button class="btn" onclick="restartCurrentDevice()">↻ Restart</button>
+      <button class="btn ghost" onclick="closeInspector()">✕</button>
     </div>
   </div>
 </div>
 
-<script>
-const TOTAL = 3839;
-let zoom = 39, slots = 18059, viewsCount = 501250442;
-let devices = [], selected = new Set(), activeVideos = new Set();
-let layout = 'tiles', showDashboard = false, currentModalId = null, modalMuted = true;
+<div class="toast" id="toast"></div>
 
-// Реальные вертикальные фото (Unsplash) — выглядят как настоящие кадры Reels
+<script>
+/* ============================================================
+   КОНСТАНТЫ И СОСТОЯНИЕ
+   ============================================================ */
+const TOTAL_PHONES = 3839;
+const TOTAL_SLOTS = 18096;
+
+// Проблемные ID как на оригинальном скриншоте (#2, #29, #30, #31, #50, #71...)
+const PROBLEM_IDS = new Set([
+  2, 29, 30, 31, 50, 71, 94, 118, 127, 203, 219, 304, 411, 520, 614, 721,
+  808, 911, 1024, 1150, 1290, 1404, 1599, 1720, 1888, 2011, 2140, 2295,
+  2418, 2570, 2681, 2790, 2911, 3040, 3190, 3305, 3420, 3588, 3711, 3820
+]);
+
+let state = {
+  zoom: 39,
+  layout: 'tiles',      // 'tiles' | 'list' | 'studio'
+  tab: 'devices',       // 'devices' | 'dashboard'
+  filter: 'all',        // 'all' | 'problem' | 'live' | 'posting' | 'ready'
+  search: '',
+  slotsUsed: 18059,
+  viewsCount: 499291068,
+  selected: new Set([2, 29, 30, 31, 50, 71]),
+  studioDeviceId: 2,
+  campaignFormat: 'reels', // 'reels' | 'stories'
+  campaignCaption: 'POV: when the algorithm finally picks you up 🔥 #reels #fyp #viral',
+  campaignMode: 'staggered',
+  platforms: new Set(['tiktok', 'instagram', 'youtube', 'facebook']),
+  autopilot: false,
+  dashTab: 'Views',
+  modalDeviceId: null,
+  modalMuted: true,
+  logs: [],
+};
+
+let devices = [];
+let activeVideos = new Set();
+let autoTimer = null;
+let demoTimeouts = [];
+let thumbCache = [];
+let toastTimer = null;
+
+/* ============================================================
+   РЕАЛЬНЫЕ ФОТО (Unsplash) + ФОЛБЭК НА CANVAS
+   ============================================================ */
 const PHOTOS = [
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=260&h=520&q=65',
-  'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=260&h=520&q=65'
+  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1520813792240-56fc4a3765a7?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?auto=format&fit=crop&w=300&h=600&q=70',
+  'https://images.unsplash.com/photo-1517365830460-955ce3ccd263?auto=format&fit=crop&w=300&h=600&q=70'
 ];
 
-// Публичные тестовые MP4 для крупного предпросмотра и первых телефонов
 const VIDEOS = [
   'https://media.w3.org/2010/05/sintel/trailer.mp4',
   'https://www.w3schools.com/html/mov_bbb.mp4',
-  'https://media.w3.org/2010/05/bunny/trailer.mp4'
+  'https://media.w3.org/2010/05/bunny/trailer.mp4',
+  'https://media.w3.org/2010/05/video/movie_300.mp4'
 ];
 
 const CAPTIONS = [
   'POV: когда алгоритм наконец тебя подхватил 🔥',
   'Досмотри до конца 😱 #reels #fyp',
   'Об этом никто не говорит...',
-  'Тест 3839 телефонов одновременно ⚡',
-  'Как работает массовый постинг',
-  'Тренд недели в Reels'
+  'Тест 3,839 телефонов одновременно ⚡',
+  'Как работает массовый постинг рилсов',
+  'Тренд недели в Reels — залетает с 1-го дубля',
+  'Секрет виральности: 30 сек и ты в топе',
+  'Wait for it... #viral #foryou'
 ];
 
-const NAMES = ['mila', 'alex', 'kris', 'sora', 'nik', 'luna', 'max', 'kira', 'vera', 'dani', 'leo', 'zoe', 'roma', 'nina'];
-const SUR = ['reels', 'daily', 'clips', 'vibe', 'media', 'flow', 'wave', 'life', 'studio', 'trend'];
+const AUDIO_LINES = [
+  '♫ original audio · trending beat',
+  '♫ Sped Up Viral Sound 2026',
+  '♫ lo-fi chill loop · @soundlab',
+  '♫ phonk remix · bass boosted'
+];
 
-// Быстрый кэш canvas-превью для стены в 3839 экранов
-const CANVAS_CACHE = [];
-function getMiniThumb(idx) {
-  const k = idx % 24;
-  if (CANVAS_CACHE[k]) return CANVAS_CACHE[k];
-  const c = document.createElement('canvas');
-  c.width = 72; c.height = 144;
-  const ctx = c.getContext('2d');
-  const dark = k % 3 === 0;
-  if (dark) {
-    const g = ctx.createLinearGradient(0, 0, 0, 144);
-    g.addColorStop(0, '#1e293b');
-    g.addColorStop(0.5, '#0f172a');
-    g.addColorStop(1, '#020617');
+const PROXY_REGIONS = ['US-East', 'US-West', 'EU-Frankfurt', 'UK-London', 'NL-Amsterdam', 'RU-Moscow', 'SG-Singapore'];
+const ACCENT_COLORS = ['#ef4444','#f59e0b','#3b82f6','#10b981','#8b5cf6','#ec4899','#06b6d4'];
+
+/* ============================================================
+   ГЕНЕРАЦИЯ 32 КАЧЕСТВЕННЫХ CANVAS-ОБЛОЖЕК
+   ============================================================ */
+function buildThumbCache() {
+  const themes = [
+    { bg1:'#f59e0b', bg2:'#b45309', dark:false, txt:'POV: VIRAL' },
+    { bg1:'#1e293b', bg2:'#020617', dark:true,  txt:'WAIT FOR IT' },
+    { bg1:'#fef3c7', bg2:'#d97706', dark:false, txt:'3AM FARM' },
+    { bg1:'#ec4899', bg2:'#4c1d95', dark:true,  txt:'TRENDING 🔥' },
+    { bg1:'#0ea5e9', bg2:'#0f172a', dark:true,  txt:'ALGORITHM HACK' },
+    { bg1:'#fde68a', bg2:'#dc2626', dark:false, txt:'REEL #' },
+    { bg1:'#10b981', bg2:'#064e3b', dark:true,  txt:'10M VIEWS' },
+    { bg1:'#e2e8f0', bg2:'#475569', dark:false, txt:'DAILY VLOG' }
+  ];
+
+  for (let t = 0; t < 32; t++) {
+    const c = document.createElement('canvas');
+    c.width = 90; c.height = 180;
+    const ctx = c.getContext('2d');
+    const th = themes[t % themes.length];
+
+    // Фон-градиент
+    const g = ctx.createLinearGradient(0, 0, 90, 180);
+    g.addColorStop(0, th.bg1);
+    g.addColorStop(1, th.bg2);
     ctx.fillStyle = g;
-  } else {
-    const g = ctx.createLinearGradient(0, 0, 72, 144);
-    g.addColorStop(0, ['#fde68a','#fecdd3','#bae6fd','#ddd6fe','#fed7aa'][k % 5]);
-    g.addColorStop(1, ['#d97706','#be123c','#0284c7','#6d28d9','#c2410c'][k % 5]);
-    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 90, 180);
+
+    // Световое пятно
+    const rg = ctx.createRadialGradient(45, 55, 4, 45, 55, 55);
+    rg.addColorStop(0, th.dark ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.45)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, 90, 180);
+
+    // Силуэт человека / контента
+    ctx.fillStyle = th.dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.22)';
+    ctx.beginPath();
+    ctx.arc(45, 58, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(45, 92, 22, 18, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Текст-хук по центру
+    ctx.fillStyle = th.dark ? 'rgba(255,255,255,.95)' : 'rgba(17,24,39,.9)';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(th.txt + (th.txt.endsWith('#') ? (1000 + t) : ''), 45, 32);
+
+    // Полоска-прогресс внизу
+    ctx.fillStyle = 'rgba(255,255,255,.3)';
+    ctx.fillRect(8, 154, 52, 4);
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.fillRect(8, 162, 32, 3);
+
+    // Бейдж-точка
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(76, 160, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    thumbCache.push(c.toDataURL('image/jpeg', 0.72));
   }
-  ctx.fillRect(0, 0, 72, 144);
-  // Имитация силуэта/контента
-  ctx.fillStyle = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.18)';
-  ctx.beginPath();
-  ctx.arc(36, 56, 15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(16, 80, 40, 28);
-  // Полоски текста
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.fillRect(8, 120, 34, 4);
-  ctx.fillStyle = 'rgba(255,255,255,0.25)';
-  ctx.fillRect(8, 128, 24, 3);
-  const url = c.toDataURL();
-  CANVAS_CACHE[k] = url;
-  return url;
 }
 
-function init() {
-  for (let i = 1; i <= TOTAL; i++) {
-    const r1 = Math.sin(i * 129.7) * 10000;
-    const f1 = r1 - Math.floor(r1);
-    const r2 = Math.sin(i * 73.1) * 10000;
-    const f2 = r2 - Math.floor(r2);
+/* ============================================================
+   ГЕНЕРАЦИЯ 3839 УСТРОЙСТВ (детерминированно)
+   ============================================================ */
+function mulberry32(a) {
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function initDevices() {
+  const rnd = mulberry32(202604);
+  devices = [];
+
+  for (let i = 1; i <= TOTAL_PHONES; i++) {
+    const r1 = rnd();
+    const r2 = rnd();
+    const r3 = rnd();
 
     let status = 'ready';
-    if (f1 > 0.945) status = 'problem';
-    else if (f1 > 0.72) status = 'live';
-    else if (f1 > 0.64) status = 'posting';
+    if (PROBLEM_IDS.has(i)) status = 'problem';
+    else if (r1 > 0.78) status = 'live';
+    else if (r1 > 0.69) status = 'posting';
 
-    const handle = `${NAMES[i % NAMES.length]}_${SUR[(i * 3) % SUR.length]}${10 + (i % 89)}`;
+    const progress = status === 'posting' ? Math.floor(15 + r2 * 80) : status === 'live' ? 100 : 0;
+    const handle = 'reels_' + (1000 + i);
+    const themeIdx = i % 32;
+    const photoIdx = (i + Math.floor(r3 * 3)) % PHOTOS.length;
+
     devices.push({
       id: i,
       handle,
-      device: `iPhone ${i % 3 === 0 ? '15 Pro' : i % 3 === 1 ? '14' : '13'} #${i}`,
-      ip: `10.${Math.floor(i / 250) % 255}.${i % 255}.${Math.floor(f2 * 200) + 10}`,
+      deviceName: `iPhone ${i % 5 === 0 ? '15 Pro Max' : i % 3 === 0 ? '15 Pro' : i % 2 === 0 ? '14 Pro' : '13 mini'} #${i}`,
+      ip: `10.${Math.floor(i / 250) % 255}.${i % 255}.${Math.floor(r3 * 220) + 12}`,
+      proxy: PROXY_REGIONS[i % PROXY_REGIONS.length],
       status,
-      progress: status === 'posting' ? Math.floor(20 + f2 * 70) : status === 'live' ? 100 : 0,
-      photo: PHOTOS[i % PHOTOS.length],
-      mini: getMiniThumb(i),
+      progress,
+      photo: PHOTOS[photoIdx],
+      mini: thumbCache[themeIdx],
       video: VIDEOS[i % VIDEOS.length],
       caption: CAPTIONS[i % CAPTIONS.length],
-      likes: ((f1 * 80) + 4).toFixed(1) + 'K',
-      comments: Math.floor(80 + f2 * 900),
-      battery: Math.floor(22 + f2 * 78)
+      audio: AUDIO_LINES[i % AUDIO_LINES.length],
+      likes: ((r1 * 90) + 3.2).toFixed(1) + 'K',
+      comments: Math.floor(40 + r2 * 1400),
+      shares: Math.floor(10 + r3 * 400),
+      battery: Math.floor(18 + r3 * 82),
+      ageDays: Math.floor(12 + r1 * 420),
+      accent: ACCENT_COLORS[i % ACCENT_COLORS.length],
+      shadowRisk: status === 'problem' ? 'High' : r1 > 0.85 ? 'Medium' : 'Low'
     });
   }
-  render();
-
-  setInterval(() => {
-    viewsCount += Math.floor(20 + Math.random() * 90);
-    document.getElementById('views').textContent = viewsCount.toLocaleString('en-US');
-  }, 320);
 }
 
+/* ============================================================
+   ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+   ============================================================ */
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+function nowTime() {
+  const d = new Date();
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+function addLog(text, type = 'info') {
+  const time = nowTime();
+  const entry = { time, text, type };
+  state.logs.unshift(entry);
+  if (state.logs.length > 80) state.logs.pop();
+
+  const latestEl = document.getElementById('latestLog');
+  if (latestEl) {
+    const cls = type === 'ok' ? 'log-ok' : type === 'warn' ? 'log-warn' : 'log-info';
+    latestEl.innerHTML = `<span class="log-time">[${time}]</span><span class="${cls}">${text}</span>`;
+  }
+  if (document.getElementById('logSheet').classList.contains('open')) {
+    renderLogs();
+  }
+}
+
+function renderLogs() {
+  const body = document.getElementById('logBody');
+  if (!body) return;
+  body.innerHTML = state.logs.map(l => {
+    const cls = l.type === 'ok' ? 'log-ok' : l.type === 'warn' ? 'log-warn' : 'log-info';
+    return `<div><span class="log-time">[${l.time}]</span><span class="${cls}">${l.text}</span></div>`;
+  }).join('');
+}
+
+function openLogs() {
+  renderLogs();
+  document.getElementById('logSheet').classList.add('open');
+}
+function closeLogs() {
+  document.getElementById('logSheet').classList.remove('open');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+function pauseAllVideos() {
+  activeVideos.forEach(v => { try { v.pause(); } catch(e) {} });
+  activeVideos.clear();
+}
+
+function formatViews(n) {
+  return n.toLocaleString('en-US');
+}
+
+/* ============================================================
+   ФИЛЬТРАЦИЯ И ВЫБОРКА
+   ============================================================ */
+function getFilteredDevices() {
+  let list = devices;
+
+  if (state.filter !== 'all') {
+    list = list.filter(d => d.status === state.filter);
+  }
+
+  const q = state.search.trim().toLowerCase();
+  if (q) {
+    list = list.filter(d =>
+      d.handle.toLowerCase().includes(q) ||
+      d.deviceName.toLowerCase().includes(q) ||
+      d.ip.includes(q) ||
+      ('#' + d.id).includes(q)
+    );
+  }
+
+  const probFirst = document.getElementById('probFirstChk')?.checked;
+  if (probFirst) {
+    list = [...list].sort((a, b) => {
+      const pa = a.status === 'problem' ? 1 : 0;
+      const pb = b.status === 'problem' ? 1 : 0;
+      return pb - pa || a.id - b.id;
+    });
+  }
+
+  return list.slice(0, state.zoom);
+}
+
+/* ============================================================
+   УПРАВЛЕНИЕ РЕЖИМАМИ
+   ============================================================ */
 function setZoom(n) {
-  zoom = n;
-  showDashboard = false;
-  document.getElementById('dashBtn').textContent = '📊 499M Stats';
-  ['24', '39', '380', '3839'].forEach(z => {
-    const el = document.getElementById('z' + z);
-    if (el) el.classList.toggle('active', Number(z) === n);
-  });
-  render();
+  state.zoom = n;
+  state.tab = 'devices';
+  if (state.layout === 'studio' && n > 100) state.layout = 'tiles';
+  syncToolbarUI();
+  renderAll();
 }
 
 function setLayout(l) {
-  layout = l;
-  showDashboard = false;
-  document.getElementById('layTiles').classList.toggle('active', l === 'tiles');
-  document.getElementById('layList').classList.toggle('active', l === 'list');
-  render();
+  state.layout = l;
+  state.tab = 'devices';
+  syncToolbarUI();
+  renderAll();
+}
+
+function setFilter(f) {
+  state.filter = f;
+  document.querySelectorAll('#filterPills .pill-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.f === f);
+  });
+  renderDevices();
+}
+
+function onSearch(val) {
+  state.search = val;
+  renderDevices();
 }
 
 function toggleDashboard() {
-  showDashboard = !showDashboard;
-  document.getElementById('dashBtn').textContent = showDashboard ? '📱 Devices' : '📊 499M Stats';
-  render();
-}
-
-function getVisibleList() {
-  let list = [...devices];
-  if (document.getElementById('probFirst').checked) {
-    list.sort((a, b) => (b.status === 'problem' ? 1 : 0) - (a.status === 'problem' ? 1 : 0));
+  if (state.tab === 'dashboard') {
+    state.tab = 'devices';
+  } else {
+    state.tab = 'dashboard';
   }
-  return list.slice(0, zoom);
+  syncToolbarUI();
+  renderAll();
 }
 
-function render() {
-  const main = document.getElementById('main');
+function syncToolbarUI() {
+  // Зум
+  [12, 24, 39, 100, 380, 3839].forEach(n => {
+    const el = document.getElementById('z' + n);
+    if (el) el.classList.toggle('active', state.zoom === n);
+  });
+  // Layout
+  ['tiles', 'list', 'studio'].forEach(l => {
+    const el = document.getElementById('lay' + l[0].toUpperCase() + l.slice(1));
+    if (el) el.classList.toggle('active', state.layout === l);
+  });
+  // Дашборд
+  const bd = document.getElementById('btnDash');
+  if (bd) {
+    bd.textContent = state.tab === 'dashboard' ? '📱 Devices' : '📊 499M Stats';
+    bd.classList.toggle('white', state.tab === 'dashboard');
+  }
+  // Автопилот
+  const ba = document.getElementById('btnAutopilot');
+  if (ba) {
+    ba.classList.toggle('active', state.autopilot);
+    ba.textContent = state.autopilot ? '🤖 Autopilot ON' : '🤖 Autopilot';
+  }
+}
+
+/* ============================================================
+   ГЛАВНЫЙ РЕНДЕР
+   ============================================================ */
+function renderAll() {
+  pauseAllVideos();
   const grid = document.getElementById('grid');
-  activeVideos.forEach(v => { try { v.pause(); } catch (e) {} });
-  activeVideos.clear();
+  const studioBox = document.getElementById('studioBox');
+  const dashBox = document.getElementById('dashboardBox');
+  const main = document.getElementById('stage');
 
-  const vis = getVisibleList();
-  document.getElementById('visCount').textContent = vis.length.toLocaleString();
+  // Убираем плавающий бейдж макро-стены
+  removeMacroBadge();
 
-  // Дашборд 499M
-  if (showDashboard) {
+  if (state.tab === 'dashboard') {
+    grid.style.display = 'none';
+    studioBox.style.display = 'none';
+    dashBox.style.display = 'block';
     main.className = '';
-    grid.className = '';
-    grid.innerHTML = `
-      <div class="dashboard">
-        <div class="dash-nav">
-          <span class="dash-logo">a abondy</span>
-          <div style="display:flex;gap:12px;color:#525252;font-size:11px">
-            <span style="color:#dc2626">Home</span>
-            <span>Upload</span>
-            <span>Videos 999+</span>
-            <span>Campaigns</span>
-          </div>
-        </div>
-        <div class="dash-hey">HEY JONATHUS.</div>
-        <div class="dash-views">${viewsCount.toLocaleString('en-US')}</div>
-        <div class="dash-pills">
-          <span class="dash-pill-green">+28.25%</span>
-          <span class="dash-pill-green">↑ 60%</span>
-          <span class="dash-pill-live">● Live</span>
-        </div>
-        <div class="dash-sub" style="margin-top:6px">views today · <b>80,971 uploads</b></div>
-        <div class="dash-tabs">
-          <span class="dash-tab active">Views</span>
-          <span class="dash-tab">CPM</span>
-          <span class="dash-tab">Comments</span>
-          <span class="dash-tab">Today</span>
-          <span class="dash-tab">7 days</span>
-          <span class="dash-tab">30 days</span>
-        </div>
-        <div class="chart-box">
-          <svg viewBox="0 0 700 110" style="width:100%;height:100%;overflow:visible">
-            <defs>
-              <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ef4444" stop-opacity="0.35"/>
-                <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <path d="M0,92 C70,88 110,72 185,75 C260,78 310,64 390,62 C470,60 540,68 610,36 C660,14 690,10 700,6 L700,110 L0,110 Z" fill="url(#g1)"/>
-            <path d="M0,92 C70,88 110,72 185,75 C260,78 310,64 390,62 C470,60 540,68 610,36 C660,14 690,10 700,6" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="dash-sub">Today · by app</div>
-        <div class="platforms">
-          <div class="plat-card"><span>🎵 TikTok</span><span>229.7M</span></div>
-          <div class="plat-card"><span>📸 Instagram</span><span>119.8M</span></div>
-          <div class="plat-card"><span>▶️ YouTube</span><span>94.9M</span></div>
-          <div class="plat-card"><span>👥 Facebook</span><span>54.9M</span></div>
-        </div>
-      </div>
-    `;
+    renderDashboard();
     return;
   }
 
-  const modeClass = zoom === 24 ? 'zoom-24' : zoom === 39 ? 'zoom-39' : zoom === 380 ? 'zoom-380' : 'zoom-3839';
+  dashBox.style.display = 'none';
+
+  if (state.layout === 'studio') {
+    grid.style.display = 'none';
+    studioBox.style.display = 'block';
+    main.className = '';
+    renderStudio();
+    return;
+  }
+
+  studioBox.style.display = 'none';
+  grid.style.display = 'grid';
+  renderDevices();
+}
+
+function renderDevices() {
+  const grid = document.getElementById('grid');
+  const main = document.getElementById('stage');
+  pauseAllVideos();
+
+  const vis = getFilteredDevices();
+  const visCountEl = document.getElementById('visCount');
+  if (visCountEl) visCountEl.textContent = vis.length.toLocaleString();
+
+  const modeClass =
+    state.zoom === 12 ? 'zoom-12' :
+    state.zoom === 24 ? 'zoom-24' :
+    state.zoom === 39 ? 'zoom-39' :
+    state.zoom === 100 ? 'zoom-100' :
+    state.zoom === 380 ? 'zoom-380' : 'zoom-3839';
   main.className = modeClass;
 
-  // Режим списка
-  if (layout === 'list' && zoom <= 380) {
-    grid.className = 'list-view';
-    grid.innerHTML = vis.slice(0, 150).map(d => {
-      const st = d.status;
-      const color = st === 'problem' ? 'var(--red)' : st === 'live' ? 'var(--green)' : st === 'posting' ? 'var(--orange)' : 'var(--muted)';
+  // Макро-режимы 380 / 3839
+  if (state.zoom >= 380) {
+    grid.className = 'grid';
+    grid.innerHTML = vis.map(d => {
+      const stDot = `st-${d.status}`;
       return `
-        <div class="list-row ${selected.has(d.id) ? 'sel' : ''}" onclick="toggleSelect(${d.id})">
-          <div class="list-left">
-            <span class="st-dot st-${st}"></span>
-            <b>@${d.handle}</b>
-            <span style="color:var(--muted)">${d.device}</span>
-            <span style="color:#64748b;font-size:10px">${d.ip}</span>
+        <div class="device-card compact-card macro-wall-card ${d.status === 'problem' ? 'problem' : ''}" onclick="openInspector(${d.id})">
+          <div class="phone-body">
+            <div class="phone-screen" style="background-image:url(${d.mini});background-size:cover;background-position:center;">
+              <span class="mini-dot ${stDot}"></span>
+            </div>
           </div>
-          <span style="color:${color};font-weight:700;text-transform:uppercase;font-size:10px">${st}</span>
+        </div>
+      `;
+    }).join('');
+
+    if (state.zoom === 3839) {
+      const badge = document.createElement('div');
+      badge.className = 'macro-float-badge';
+      badge.id = 'macroFloatBadge';
+      badge.textContent = `⚡ POST · ${vis.length.toLocaleString('en-US')}`;
+      document.body.appendChild(badge);
+    }
+
+    addLog(`Зум на стену: ${vis.length.toLocaleString()} экранов`, 'info');
+    return;
+  }
+
+  // Режим 100 (компактные карточки)
+  if (state.zoom === 100) {
+    grid.className = 'grid';
+    grid.innerHTML = vis.map(d => {
+      const stDot = `st-${d.status}`;
+      return `
+        <div class="device-card compact-card ${d.status === 'problem' ? 'problem' : ''}" onclick="openInspector(${d.id})">
+          <div class="phone-body">
+            <div class="phone-screen" style="background-image:url(${d.mini});background-size:cover;background-position:center;">
+              <span class="mini-dot ${stDot}"></span>
+            </div>
+          </div>
         </div>
       `;
     }).join('');
     return;
   }
 
+  // List view для <= 100
+  if (state.layout === 'list' && state.zoom <= 100) {
+    grid.className = 'list-view';
+    grid.innerHTML = vis.map(d => {
+      const stColor = d.status === 'problem' ? 'var(--red)' : d.status === 'live' ? 'var(--green)' : d.status === 'posting' ? 'var(--orange)' : 'var(--muted)';
+      return `
+        <div class="list-row ${state.selected.has(d.id) ? 'sel' : ''}" onclick="openInspector(${d.id})">
+          <div class="list-left">
+            <span class="st-dot st-${d.status}"></span>
+            <b>@${d.handle}</b>
+            <span style="color:var(--muted)">${d.deviceName}</span>
+            <span style="color:#64748b;font-size:9.5px">${d.ip}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="color:${stColor};font-weight:800;font-size:9.5px;text-transform:uppercase">${d.status === 'posting' ? d.progress + '%' : d.status}</span>
+            <button class="select-dot ${state.selected.has(d.id) ? 'on' : ''}" style="position:static" onclick="event.stopPropagation();toggleSelect(${d.id})">${state.selected.has(d.id) ? '✓' : ''}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return;
+  }
+
+  // Полноценные карточки телефонов (12 / 24 / 39)
   grid.className = 'grid';
-  const isMacro = zoom >= 380;
-  const allowLiveVid = zoom <= 24;
+  const allowRealVideo = state.zoom <= 24;
 
   grid.innerHTML = vis.map((d, idx) => {
     const isProblem = d.status === 'problem';
     const isLive = d.status === 'live';
     const isPosting = d.status === 'posting';
+    const isSelected = state.selected.has(d.id);
+
     const stClass = `st-${d.status}`;
     const stText = isProblem ? 'Problem' : isLive ? 'Live' : isPosting ? d.progress + '%' : 'Ready';
+    const badgeText = isProblem ? '⚠ Err' : isLive ? '● Live' : isPosting ? '⏳ ' + d.progress + '%' : 'Ready';
 
-    // В макро-режиме 380/3839 используем лёгкие canvas-обложки (без сетевых запросов)
-    const imgSrc = isMacro ? d.mini : d.photo;
+    // Реальное видео только для первых 2 карточек (защита Safari)
+    const useVid = allowRealVideo && !isProblem && idx < 2;
 
-    // Для первых 3 телефонов в крупном режиме пробуем реальный video
-    const useVid = allowLiveVid && !isProblem && idx < 3;
+    // В 12-режиме берём Unsplash с фолбэком на мини-canvas
+    const imgTag = `<img class="screen-img" src="${d.photo}" loading="lazy" alt=""
+      onerror="this.onerror=null;this.src='${d.mini}'">`;
 
     return `
-      <div class="device ${selected.has(d.id) ? 'selected' : ''} ${isProblem ? 'problem' : ''}" onclick="openModal(${d.id})">
-        <div class="phone-frame">
-          <div class="screen">
+      <div class="device-card ${isSelected ? 'selected' : ''} ${isProblem ? 'problem' : ''}" onclick="openInspector(${d.id})">
+        <div class="phone-body">
+          <div class="phone-screen">
             ${useVid
-              ? `<video class="real-vid" muted loop playsinline webkit-playsinline poster="${d.photo}" data-vid="${d.id}">
+              ? `<video class="screen-video" muted loop playsinline webkit-playsinline poster="${d.photo}" data-vid="${d.id}">
                    <source src="${d.video}" type="video/mp4">
                  </video>`
-              : `<img class="bg-photo" src="${imgSrc}" alt="" loading="lazy" onerror="this.src='${d.mini}'">`
+              : imgTag
             }
-            <div class="reel-gradient"></div>
-            <div class="island"></div>
-            <div class="status-bar">
-              <span>9:41</span>
-              <span>5G · ${d.battery}%</span>
-            </div>
-            <div class="badge ${d.status}">
-              ${isProblem ? '⚠ Err' : isLive ? '● Live' : isPosting ? '⏳ ' + d.progress + '%' : 'Ready'}
+            <div class="reel-shade"></div>
+            <div class="phone-notch"></div>
+            <div class="status-strip"><span>9:41</span><span>5G · ${d.battery}%</span></div>
+            <div class="badge ${d.status}">${badgeText}</div>
+
+            <button class="select-dot ${isSelected ? 'on' : ''}"
+              onclick="event.stopPropagation();toggleSelect(${d.id})">${isSelected ? '✓' : ''}</button>
+
+            <div class="rail">
+              <div class="rail-avatar" style="background:${d.accent}">${d.handle[0].toUpperCase()}</div>
+              <div class="rail-item"><span class="rail-ico">❤️</span><span>${d.likes}</span></div>
+              <div class="rail-item"><span class="rail-ico">💬</span><span>${d.comments}</span></div>
+              <div class="rail-item"><span class="rail-ico">↗️</span><span>${d.shares}</span></div>
+              <div class="rail-item"><span class="rail-ico" style="display:inline-block;animation:spin 4s linear infinite">💿</span></div>
             </div>
 
-            <div class="reel-rail">
-              <div class="avatar-mini" style="background:${['#ef4444','#f59e0b','#3b82f6','#10b981','#8b5cf6'][idx % 5]}">
-                ${d.handle[0].toUpperCase()}
-              </div>
-              <div class="rail-item">
-                <span class="rail-icon">❤️</span>
-                <span>${d.likes}</span>
-              </div>
-              <div class="rail-item">
-                <span class="rail-icon">💬</span>
-                <span>${d.comments}</span>
-              </div>
-              <div class="rail-item">
-                <span class="rail-icon">↗️</span>
-              </div>
-              <div class="rail-item">
-                <span class="rail-icon" style="display:inline-block;animation:spin 3s linear infinite">💿</span>
-              </div>
-            </div>
-
-            <div class="reel-caption">
-              <div class="reel-user">
-                @${d.handle}
-                ${isLive ? '<span style="color:#34d399;font-size:6px">● LIVE</span>' : ''}
-              </div>
+            <div class="reel-cap">
+              <div class="reel-handle">@${d.handle} ${isLive ? '<span style="color:#34d399;font-size:5px">● LIVE</span>' : ''}</div>
               <div class="reel-text">${d.caption}</div>
-              <div class="reel-audio">♫ original audio · @${d.handle}</div>
+              <div class="reel-audio">${d.audio}</div>
             </div>
-
-            ${isMacro ? `<span class="tile-dot ${stClass}"></span>` : ''}
           </div>
         </div>
 
-        ${!isMacro ? `
-          <div class="device-meta">
-            <div class="device-meta-top">
-              <span>@${d.handle}</span>
-              <span style="color:${isProblem ? 'var(--red)' : isLive ? 'var(--green)' : isPosting ? 'var(--orange)' : 'var(--muted)'}">
-                <span class="st-dot ${stClass}"></span>${stText}
-              </span>
-            </div>
-            <div class="device-meta-sub">
-              <span>${d.device}</span>
-              <span>${d.ip}</span>
-            </div>
+        <div class="card-meta">
+          <div class="meta-top">
+            <span>@${d.handle}</span>
+            <span class="id">#${d.id}</span>
           </div>
-        ` : ''}
+          <div class="meta-bot">
+            <span class="st-text-${d.status}"><span class="st-dot ${stClass}"></span>${stText}</span>
+            <span>${d.battery}%</span>
+          </div>
+        </div>
       </div>
     `;
   }).join('');
 
-  // Автозапуск видео для первых 3 карточек
-  if (allowLiveVid) {
+  // Автозапуск первых 2 видео
+  if (allowRealVideo) {
     const vids = grid.querySelectorAll('video');
     vids.forEach(v => {
       v.muted = true;
@@ -665,122 +1152,605 @@ function render() {
   }
 }
 
-function wakeVideos() {
-  const vids = document.querySelectorAll('video');
-  if (!vids.length) {
-    // если сейчас макро-режим, переключаем на 24 чтобы включить видео
-    setZoom(24);
-    return;
-  }
-  vids.forEach(v => {
+/* ============================================================
+   STUDIO VIEW (SPLIT CAMPAIGN как на скринах 1–2)
+   ============================================================ */
+function renderStudio() {
+  const box = document.getElementById('studioBox');
+  const vis = getFilteredDevices();
+  const previewId = state.studioDeviceId;
+  let d = devices.find(x => x.id === previewId) || devices[0];
+
+  const selectedInVis = vis.filter(x => state.selected.has(x.id));
+  const countSelected = state.selected.size;
+
+  const previewHTML = buildStudioPhoneHTML(d);
+
+  const accRows = vis.slice(0, 60).map(acc => {
+    const on = state.selected.has(acc.id);
+    const stText = acc.status === 'problem' ? 'Problem' : acc.status === 'posting' ? acc.progress + '%' : acc.status;
+    return `
+      <div class="acc-row ${on ? 'on' : ''}" onclick="toggleSelect(${acc.id})">
+        <div class="acc-left">
+          <span class="chk-box">${on ? '✓' : ''}</span>
+          <span class="st-dot st-${acc.status}"></span>
+          <span>@${acc.handle}</span>
+        </div>
+        <span style="font-size:9px;color:${acc.status === 'problem' ? 'var(--red)' : acc.status === 'live' ? 'var(--green)' : 'var(--muted)'};font-weight:700">${stText}</span>
+      </div>
+    `;
+  }).join('');
+
+  const plats = [
+    { id: 'tiktok', label: 'TikTok' },
+    { id: 'instagram', label: 'IG Reels' },
+    { id: 'youtube', label: 'YT Shorts' },
+    { id: 'facebook', label: 'FB' }
+  ];
+
+  box.innerHTML = `
+    <div class="studio-wrap">
+      <div class="studio-phone-box">
+        <div class="studio-phone" id="studioPhone">${previewHTML}</div>
+        <div class="studio-phone-nav">
+          <button class="btn small" onclick="cycleStudioDevice(-1)">◀ Prev</button>
+          <span style="font-size:10px;color:var(--muted);align-self:center">@${d.handle} · #${d.id}</span>
+          <button class="btn small" onclick="cycleStudioDevice(1)">Next ▶</button>
+          <button class="btn small orange" onclick="toggleStudioSound()">🔊 Звук</button>
+        </div>
+      </div>
+
+      <div class="studio-panel">
+        <div class="panel-head">
+          <h2>Bulk Campaign</h2>
+          <span class="pill-count">${countSelected} selected</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap">
+          <div style="display:flex;gap:4px">
+            <button class="btn small" onclick="selectAllVisible()">Select all ${vis.length}</button>
+            <button class="btn small" onclick="clearSelection()">Clear</button>
+          </div>
+          <button class="btn small live" onclick="postAction(true)"><span class="dot"></span>Live on for all</button>
+        </div>
+
+        <div class="acc-list">${accRows || '<div style="font-size:10px;color:var(--muted);text-align:center;padding:12px">Нет подходящих устройств</div>'}</div>
+
+        <div class="seg-tabs">
+          <button class="seg-tab ${state.campaignFormat === 'reels' ? 'active' : ''}" onclick="setCampaignFormat('reels')">Reels</button>
+          <button class="seg-tab ${state.campaignFormat === 'stories' ? 'active' : ''}" onclick="setCampaignFormat('stories')">Stories</button>
+        </div>
+
+        <div>
+          <span class="field-label">Платформы</span>
+          <div class="plat-row">
+            ${plats.map(p => `
+              <label class="plat-chip ${state.platforms.has(p.id) ? 'on' : ''}" onclick="togglePlatform('${p.id}', this)">
+                <input type="checkbox" ${state.platforms.has(p.id) ? 'checked' : ''} onclick="event.stopPropagation()"> ${p.label}
+              </label>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="field-label">Write a caption</span>
+            <button class="btn small" onclick="generateAICaption()">✨ AI Caption</button>
+          </div>
+          <textarea class="caption-box" rows="2" id="studioCaption" oninput="state.campaignCaption=this.value">${state.campaignCaption}</textarea>
+        </div>
+
+        <div>
+          <span class="field-label">Posting mode</span>
+          <select class="select-box" id="studioMode" onchange="state.campaignMode=this.value">
+            <option value="staggered" ${state.campaignMode==='staggered'?'selected':''}>Staggered · random 30–120s</option>
+            <option value="burst" ${state.campaignMode==='burst'?'selected':''}>Parallel burst · all at once</option>
+            <option value="warmup" ${state.campaignMode==='warmup'?'selected':''}>Warm-up · 5–10s delay</option>
+          </select>
+        </div>
+
+        <button class="btn white" style="justify-content:center;padding:10px;font-size:12px" onclick="postAction(false)">
+          ▶ Post ${state.campaignFormat === 'reels' ? 'reel' : 'story'} to all (${countSelected || vis.length})
+        </button>
+      </div>
+    </div>
+  `;
+
+  // Запуск видео в большом превью
+  const v = box.querySelector('#studioPhone video');
+  if (v) {
     v.muted = true;
     v.play().catch(() => {});
-  });
+    activeVideos.add(v);
+  }
 }
 
+function buildStudioPhoneHTML(d) {
+  return `
+    <div class="phone-screen">
+      <video src="${d.video}" poster="${d.photo}" autoplay loop muted playsinline webkit-playsinline
+        onerror="this.style.display='none';this.nextElementSibling.style.display='block'"></video>
+      <img class="screen-img" src="${d.photo}" style="display:none" onerror="this.onerror=null;this.src='${d.mini}'">
+      <div class="reel-shade"></div>
+      <div class="phone-notch"></div>
+      <div class="status-strip"><span>9:41</span><span>5G · ${d.battery}%</span></div>
+      <div class="badge ${d.status}">${d.status === 'live' ? '● Live' : d.status === 'problem' ? '⚠ Err' : d.status === 'posting' ? d.progress + '%' : 'Ready'}</div>
+      <div class="rail">
+        <div class="rail-avatar" style="background:${d.accent}">${d.handle[0].toUpperCase()}</div>
+        <div class="rail-item"><span class="rail-ico">❤️</span><span>${d.likes}</span></div>
+        <div class="rail-item"><span class="rail-ico">💬</span><span>${d.comments}</span></div>
+        <div class="rail-item"><span class="rail-ico">↗️</span><span>Share</span></div>
+        <div class="rail-item"><span class="rail-ico" style="display:inline-block;animation:spin 3.5s linear infinite">💿</span></div>
+      </div>
+      <div class="reel-cap">
+        <div class="reel-handle">@${d.handle}</div>
+        <div class="reel-text">${state.campaignCaption || d.caption}</div>
+        <div class="reel-audio">${d.audio}</div>
+      </div>
+    </div>
+  `;
+}
+
+function cycleStudioDevice(dir) {
+  const vis = getFilteredDevices();
+  if (!vis.length) return;
+  const idx = vis.findIndex(x => x.id === state.studioDeviceId);
+  const nextIdx = (idx + dir + vis.length) % vis.length;
+  state.studioDeviceId = vis[nextIdx].id;
+  renderStudio();
+}
+
+function toggleStudioSound() {
+  const v = document.querySelector('#studioPhone video');
+  if (!v) return;
+  v.muted = !v.muted;
+  if (!v.muted) v.play().catch(() => {});
+}
+
+function setCampaignFormat(f) {
+  state.campaignFormat = f;
+  renderStudio();
+}
+
+function generateAICaption() {
+  const hooks = [
+    'POV: когда алгоритм наконец тебя подхватил 🔥',
+    'Досмотри до конца, это изменит твой Reels 😱',
+    'Никто не ожидал такого результата...',
+    '3,839 телефонов одновременно нажали POST ⚡',
+    'Секрет виральности 2026: просто не останавливайся',
+    'Wait for the drop... #viral #fyp #reels'
+  ];
+  const tags = [' #reels', ' #fyp', ' #viral', ' #trending', ' #explorepage', ' #igreels'];
+  const base = hooks[Math.floor(Math.random() * hooks.length)];
+  const tagStr = tags.sort(() => Math.random() - 0.5).slice(0, 3).join('');
+  state.campaignCaption = base + tagStr;
+  const ta = document.getElementById('studioCaption');
+  if (ta) ta.value = state.campaignCaption;
+  showToast('✨ Новый вирусный caption сгенерирован');
+}
+
+function togglePlatform(p, el) {
+  if (state.platforms.has(p)) {
+    state.platforms.delete(p);
+    el.classList.remove('on');
+  } else {
+    state.platforms.add(p);
+    el.classList.add('on');
+  }
+}
+
+/* ============================================================
+   DASHBOARD 499M
+   ============================================================ */
+function renderDashboard() {
+  const box = document.getElementById('dashboardBox');
+  const tabs = ['Views', 'CPM', 'Comments', 'Today', '7 days', '30 days'];
+  const platData = [
+    { name: 'TikTok', views: '229.7M', color: '#000', icon: '♪' },
+    { name: 'Instagram', views: '119.8M', color: '#db2777', icon: '◎' },
+    { name: 'YouTube', views: '94.9M', color: '#dc2626', icon: '▶' },
+    { name: 'Facebook', views: '54.9M', color: '#2563eb', icon: 'f' }
+  ];
+
+  box.innerHTML = `
+    <div class="dashboard">
+      <div class="dash-nav">
+        <span class="dash-logo"><i>a</i> abondy</span>
+        <div class="dash-links">
+          <span class="on">Home</span>
+          <span>Upload</span>
+          <span>Videos 999+</span>
+          <span>Campaigns</span>
+          <span>Credits</span>
+        </div>
+      </div>
+
+      <div class="dash-hey">HEY JONATHUS.</div>
+      <div class="dash-views" id="dashViews">${formatViews(state.viewsCount)}</div>
+      <div class="dash-pills">
+        <span class="dash-pill-green">+28.25%</span>
+        <span class="dash-pill-green">↑ 60%</span>
+        <span class="dash-pill-live"><i></i>Live</span>
+      </div>
+      <div class="dash-sub">views today · <b>80,971 uploads</b></div>
+
+      <div class="dash-tabs">
+        ${tabs.map(t => `<button class="dash-tab ${state.dashTab === t ? 'active' : ''}" onclick="setDashTab('${t}')">${t}</button>`).join('')}
+      </div>
+
+      <div class="chart-box">
+        <svg viewBox="0 0 700 110" style="width:100%;height:100%;overflow:visible">
+          <defs>
+            <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ef4444" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,92 C70,88 110,72 185,75 C260,78 310,64 390,62 C470,60 540,68 610,36 C660,14 690,10 700,6 L700,110 L0,110 Z" fill="url(#chartGrad)"/>
+          <path d="M0,92 C70,88 110,72 185,75 C260,78 310,64 390,62 C470,60 540,68 610,36 C660,14 690,10 700,6" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="700" cy="6" r="5" fill="#ef4444"/>
+        </svg>
+      </div>
+
+      <div class="dash-kpis">
+        <div class="kpi-card"><small>Est. Revenue</small><b>$18,420</b></div>
+        <div class="kpi-card"><small>Avg CPM</small><b>$3.85</b></div>
+        <div class="kpi-card"><small>Active Phones</small><b>3,839</b></div>
+        <div class="kpi-card"><small>Slots Used</small><b><span id="dashSlots">${formatViews(state.slotsUsed)}</span></b></div>
+      </div>
+
+      <div class="dash-sub" style="margin-bottom:6px">Today · by app</div>
+      <div class="platforms">
+        ${platData.map(p => `
+          <div class="plat-card">
+            <div class="plat-left">
+              <span class="p-ico" style="background:${p.color}">${p.icon}</span>
+              <span>${p.name}</span>
+            </div>
+            <b>${p.views}</b>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function setDashTab(t) {
+  state.dashTab = t;
+  renderDashboard();
+}
+
+/* ============================================================
+   ДЕЙСТВИЯ НАД ТЕЛЕФОНАМИ
+   ============================================================ */
 function toggleSelect(id) {
-  selected.has(id) ? selected.delete(id) : selected.add(id);
-  render();
+  if (state.selected.has(id)) state.selected.delete(id);
+  else state.selected.add(id);
+
+  if (state.layout === 'studio' && state.tab === 'devices') renderStudio();
+  else if (state.tab === 'devices') renderDevices();
 }
 
-function selectVisible() {
-  getVisibleList().forEach(d => selected.add(d.id));
-  render();
+function selectAllVisible() {
+  const vis = getFilteredDevices();
+  vis.forEach(d => state.selected.add(d.id));
+  showToast(`☑ Выбрано: ${vis.length} телефонов`);
+  addLog(`Select all: добавлено ${vis.length} устройств в выбор`, 'info');
+  if (state.layout === 'studio') renderStudio();
+  else renderDevices();
 }
 
-function postAction(isLive) {
-  const vis = getVisibleList();
-  const targets = selected.size > 0 ? Array.from(selected) : vis.map(d => d.id);
+function clearSelection() {
+  state.selected.clear();
+  showToast('Выбор очищен');
+  if (state.layout === 'studio') renderStudio();
+  else renderDevices();
+}
+
+function postAction(isLive, customIds = null) {
+  let targets;
+  if (customIds) {
+    targets = customIds;
+  } else if (state.selected.size > 0) {
+    targets = Array.from(state.selected);
+  } else {
+    targets = getFilteredDevices().map(d => d.id);
+  }
+  if (!targets.length) {
+    showToast('Нет выбранных телефонов');
+    return;
+  }
   const tset = new Set(targets);
 
   devices.forEach(d => {
     if (tset.has(d.id)) {
       d.status = isLive ? 'live' : 'posting';
-      d.progress = isLive ? 100 : 40;
+      d.progress = isLive ? 100 : Math.floor(15 + Math.random() * 45);
+      d.likes = ((parseFloat(d.likes) || 10) + (isLive ? 3.4 : 1.8)).toFixed(1) + 'K';
     }
   });
 
-  slots = Math.min(18096, slots + targets.length);
-  viewsCount += targets.length * 18400;
-  document.getElementById('slots').textContent = slots.toLocaleString('en-US');
-  render();
+  state.slotsUsed = Math.min(TOTAL_SLOTS, state.slotsUsed + Math.floor(targets.length * 0.7));
+  state.viewsCount += targets.length * (isLive ? 22400 : 18400);
+  document.getElementById('slotsUsed').textContent = formatViews(state.slotsUsed);
+
+  const verb = isLive ? 'LIVE' : 'POSTED Reel';
+  addLog(`@reels_${1000 + targets[0]} → ${verb} на ${targets.length} устройств (${state.campaignFormat})`, 'ok');
+  showToast(isLive ? `● LIVE запущен на ${targets.length} тел.` : `▶ Reel поставлен в очередь (${targets.length})`);
+
+  if (state.tab === 'devices') {
+    if (state.layout === 'studio') renderStudio();
+    else renderDevices();
+  }
 
   if (!isLive) {
     setTimeout(() => {
       devices.forEach(d => {
-        if (tset.has(d.id)) { d.status = 'live'; d.progress = 100; }
+        if (tset.has(d.id) && d.status === 'posting') {
+          d.status = 'live';
+          d.progress = 100;
+        }
       });
-      render();
-    }, 900);
+      if (state.tab === 'devices') {
+        if (state.layout === 'studio') renderStudio();
+        else renderDevices();
+      }
+      addLog(`Публикация завершена: ${targets.length} рилсов вышли в Live`, 'ok');
+    }, 950);
   }
 }
 
 function refreshAll() {
+  let fixed = 0;
   devices.forEach(d => {
     if (d.status === 'problem') {
       d.status = 'ready';
+      fixed++;
     }
   });
-  render();
-}
-
-/* === Модальный предпросмотр === */
-function openModal(id) {
-  const d = devices.find(x => x.id === id);
-  if (!d) return;
-  currentModalId = id;
-  modalMuted = true;
-
-  document.getElementById('modalScreen').innerHTML = `
-    <video src="${d.video}" poster="${d.photo}" autoplay loop muted playsinline webkit-playsinline></video>
-    <div class="reel-gradient"></div>
-    <div class="island"></div>
-    <div class="status-bar">
-      <span>9:41</span>
-      <span>5G · ${d.battery}%</span>
-    </div>
-    <div class="badge ${d.status}">${d.status === 'live' ? '● Live' : d.status === 'ready' ? 'Ready' : d.status}</div>
-    <div class="reel-rail">
-      <div class="avatar-mini" style="background:#ef4444">${d.handle[0].toUpperCase()}</div>
-      <div class="rail-item"><span class="rail-icon">❤️</span><span>${d.likes}</span></div>
-      <div class="rail-item"><span class="rail-icon">💬</span><span>${d.comments}</span></div>
-      <div class="rail-item"><span class="rail-icon">↗️</span><span>Share</span></div>
-      <div class="rail-item"><span class="rail-icon">💿</span></div>
-    </div>
-    <div class="reel-caption">
-      <div class="reel-user">@${d.handle}</div>
-      <div class="reel-text">${d.caption}</div>
-      <div class="reel-audio">♫ original audio · ${d.device}</div>
-    </div>
-  `;
-  document.getElementById('soundBtn').textContent = '🔇 Звук';
-  document.getElementById('modal').classList.add('open');
-}
-
-function toggleSound() {
-  const v = document.querySelector('#modalScreen video');
-  if (!v) return;
-  modalMuted = !modalMuted;
-  v.muted = modalMuted;
-  if (!modalMuted) v.play().catch(() => {});
-  document.getElementById('soundBtn').textContent = modalMuted ? '🔇 Звук' : '🔊 Звук';
-}
-
-function postFromModal() {
-  if (currentModalId) {
-    selected.add(currentModalId);
-    postAction(false);
+  addLog(`Refresh all phones: перезапущено сессий — ${fixed}`, 'ok');
+  showToast(`↻ Перезапущено проблемных телефонов: ${fixed}`);
+  if (state.tab === 'devices') {
+    if (state.layout === 'studio') renderStudio();
+    else renderDevices();
   }
 }
 
-function closeModal() {
-  const v = document.querySelector('#modalScreen video');
-  if (v) v.pause();
-  document.getElementById('modal').classList.remove('open');
-  currentModalId = null;
+function wakeVideos() {
+  if (state.tab === 'dashboard') return;
+  if (state.zoom > 39) {
+    setZoom(24);
+    showToast('Переключено на 24 для запуска видео');
+    return;
+  }
+  const vids = document.querySelectorAll('video');
+  vids.forEach(v => {
+    v.muted = true;
+    v.play().catch(() => {});
+  });
+  showToast('🔊 Видео запущены (muted для iOS)');
 }
 
-init();
+/* ============================================================
+   ИНСПЕКТОР ТЕЛЕФОНА (МОДАЛКА)
+   ============================================================ */
+function openInspector(id) {
+  const d = devices.find(x => x.id === id);
+  if (!d) return;
+  state.modalDeviceId = id;
+  state.modalMuted = true;
+
+  const isSel = state.selected.has(id);
+
+  const screen = document.getElementById('modalScreen');
+  screen.innerHTML = `
+    <video src="${d.video}" poster="${d.photo}" autoplay loop muted playsinline webkit-playsinline
+      onerror="this.style.display='none';this.nextElementSibling.style.display='block'"></video>
+    <img src="${d.photo}" style="display:none" onerror="this.onerror=null;this.src='${d.mini}'">
+    <div class="reel-shade"></div>
+    <div class="phone-notch"></div>
+    <div class="status-strip"><span>9:41</span><span>5G · ${d.battery}%</span></div>
+    <div class="badge ${d.status}">${d.status === 'live' ? '● Live' : d.status === 'problem' ? '⚠ Problem' : d.status === 'posting' ? '⏳ ' + d.progress + '%' : 'Ready'}</div>
+    <div class="rail">
+      <div class="rail-avatar" style="background:${d.accent}">${d.handle[0].toUpperCase()}</div>
+      <div class="rail-item"><span class="rail-ico">❤️</span><span>${d.likes}</span></div>
+      <div class="rail-item"><span class="rail-ico">💬</span><span>${d.comments}</span></div>
+      <div class="rail-item"><span class="rail-ico">↗️</span><span>${d.shares}</span></div>
+      <div class="rail-item"><span class="rail-ico" style="display:inline-block;animation:spin 3.5s linear infinite">💿</span></div>
+    </div>
+    <div class="reel-cap">
+      <div class="reel-handle">@${d.handle} ${d.status === 'live' ? '<span style="color:#34d399;font-size:7px">● LIVE</span>' : ''}</div>
+      <div class="reel-text">${d.caption}</div>
+      <div class="reel-audio">${d.audio}</div>
+    </div>
+  `;
+
+  document.getElementById('modalInfo').innerHTML = `
+    <div>Устройство<b>${d.deviceName}</b></div>
+    <div>ID / Статус<b>#${d.id} · ${d.status}</b></div>
+    <div>IP / Прокси<b>${d.ip} (${d.proxy})</b></div>
+    <div>Батарея / Возраст<b>${d.battery}% · ${d.ageDays} дн.</b></div>
+    <div>Риск шадоубана<b>${d.shadowRisk}</b></div>
+    <div>Шэры / Комменты<b>${d.shares} · ${d.comments}</b></div>
+  `;
+
+  document.getElementById('btnModalSound').textContent = '🔇 Звук';
+  document.getElementById('btnModalSelect').textContent = isSel ? '☑ Выбрано' : '☐ Выбрать';
+
+  document.getElementById('inspectorModal').classList.add('open');
+
+  const v = screen.querySelector('video');
+  if (v) {
+    v.muted = true;
+    v.play().catch(() => {});
+  }
+}
+
+function closeInspector() {
+  const v = document.querySelector('#modalScreen video');
+  if (v) v.pause();
+  document.getElementById('inspectorModal').classList.remove('open');
+  state.modalDeviceId = null;
+}
+
+function toggleModalSound() {
+  const v = document.querySelector('#modalScreen video');
+  if (!v) return;
+  state.modalMuted = !state.modalMuted;
+  v.muted = state.modalMuted;
+  if (!state.modalMuted) v.play().catch(() => {});
+  document.getElementById('btnModalSound').textContent = state.modalMuted ? '🔇 Звук' : '🔊 Звук';
+}
+
+function toggleModalSelect() {
+  if (!state.modalDeviceId) return;
+  toggleSelect(state.modalDeviceId);
+  const isSel = state.selected.has(state.modalDeviceId);
+  document.getElementById('btnModalSelect').textContent = isSel ? '☑ Выбрано' : '☐ Выбрать';
+}
+
+function postFromInspector(isLive) {
+  if (!state.modalDeviceId) return;
+  postAction(isLive, [state.modalDeviceId]);
+  closeInspector();
+}
+
+function restartCurrentDevice() {
+  if (!state.modalDeviceId) return;
+  const d = devices.find(x => x.id === state.modalDeviceId);
+  if (!d) return;
+  d.status = 'ready';
+  d.progress = 0;
+  addLog(`#${d.id} @${d.handle} → сессия перезапущена (${d.proxy})`, 'ok');
+  showToast(`↻ Телефон #${d.id} перезапущен`);
+  closeInspector();
+  if (state.tab === 'devices') {
+    if (state.layout === 'studio') renderStudio();
+    else renderDevices();
+  }
+}
+
+/* ============================================================
+   МАКРО-БЕЙДЖ
+   ============================================================ */
+function removeMacroBadge() {
+  const old = document.getElementById('macroFloatBadge');
+  if (old) old.remove();
+}
+
+/* ============================================================
+   АВТОПИЛОТ И ДЕМО-СЦЕНАРИЙ
+   ============================================================ */
+function toggleAutopilot() {
+  state.autopilot = !state.autopilot;
+  syncToolbarUI();
+
+  if (state.autopilot) {
+    showToast('🤖 Autopilot запущен');
+    addLog('Autopilot: запущена авто-волна публикаций', 'info');
+    autoTimer = setInterval(() => {
+      // Случайно постим на пачку устройств
+      const batch = [];
+      const count = 5 + Math.floor(Math.random() * 20);
+      for (let i = 0; i < count; i++) {
+        batch.push(1 + Math.floor(Math.random() * TOTAL_PHONES));
+      }
+      postAction(Math.random() > 0.75, batch);
+
+      // Иногда чиним один проблемный
+      const prob = devices.find(d => d.status === 'problem');
+      if (prob && Math.random() > 0.5) {
+        prob.status = 'ready';
+        addLog(`Autopilot: авто-починка #${prob.id} @${prob.handle}`, 'warn');
+      }
+
+      // Всплеск просмотров
+      state.viewsCount += Math.floor(25000 + Math.random() * 95000);
+    }, 2200);
+  } else {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    showToast('Autopilot остановлен');
+    addLog('Autopilot остановлен', 'info');
+  }
+}
+
+function runViralDemo() {
+  clearDemoTimeouts();
+  showToast('🎬 Запуск сценария как в вирусном видео...');
+  addLog('Viral Demo: 12 → 39 → 100 → 380 → 3,839 → Dashboard', 'info');
+
+  state.tab = 'devices';
+  state.layout = 'tiles';
+  setZoom(12);
+  syncToolbarUI();
+
+  const steps = [
+    { delay: 700, fn: () => setZoom(39) },
+    { delay: 1400, fn: () => { selectAllVisible(); postAction(true); } },
+    { delay: 2100, fn: () => setZoom(100) },
+    { delay: 2800, fn: () => setZoom(380) },
+    { delay: 3500, fn: () => setZoom(3839) },
+    { delay: 4500, fn: () => { setZoom(39); postAction(false); } },
+    { delay: 5200, fn: () => { toggleDashboard(); } },
+  ];
+
+  steps.forEach(s => {
+    demoTimeouts.push(setTimeout(s.fn, s.delay));
+  });
+}
+
+function clearDemoTimeouts() {
+  demoTimeouts.forEach(t => clearTimeout(t));
+  demoTimeouts = [];
+}
+
+/* ============================================================
+   ТИКАЮЩИЕ СЧЁТЧИКИ
+   ============================================================ */
+function startCounters() {
+  setInterval(() => {
+    const boost = state.autopilot ? 160 + Math.random() * 340 : 18 + Math.random() * 85;
+    state.viewsCount += Math.floor(boost);
+
+    const topEl = document.getElementById('viewsCounter');
+    if (topEl) topEl.textContent = formatViews(state.viewsCount);
+
+    const dashEl = document.getElementById('dashViews');
+    if (dashEl) dashEl.textContent = formatViews(state.viewsCount);
+
+    const dashSlots = document.getElementById('dashSlots');
+    if (dashSlots) dashSlots.textContent = formatViews(state.slotsUsed);
+  }, 280);
+
+  // Периодические случайные события в лог
+  const events = [
+    () => addLog(`@reels_${1000 + 10 + Math.floor(Math.random()*3000)} → POSTED Reel (TikTok) · +${(8+Math.random()*40).toFixed(1)}K views`, 'ok'),
+    () => addLog(`@reels_${1000 + 10 + Math.floor(Math.random()*3000)} → LIVE started (IG Reels)`, 'ok'),
+    () => addLog(`Прокси ротация: ${PROXY_REGIONS[Math.floor(Math.random()*PROXY_REGIONS.length)]} · OK`, 'info'),
+    () => addLog(`WARN: сессия #${1+Math.floor(Math.random()*3839)} требует релогина`, 'warn'),
+    () => addLog(`Антидетект: отпечаток обновлён для 12 устройств`, 'info'),
+  ];
+  setInterval(() => {
+    if (state.autopilot) events[Math.floor(Math.random() * events.length)]();
+  }, 3400);
+}
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+function initApp() {
+  buildThumbCache();
+  initDevices();
+  syncToolbarUI();
+  renderAll();
+  startCounters();
+  addLog('Ферма инициализирована: 3,839 телефонов, 18,059 слотов занято', 'info');
+  addLog('Обнаружено 40 проблемных сессий (#2, #29, #30, #31, #50, #71...)', 'warn');
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
 </script>
 </body>
 </html>
