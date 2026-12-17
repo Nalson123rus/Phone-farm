@@ -2,112 +2,517 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Phone Farm Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Phone Farm Simulator — Live Reels</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #101114; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  header, .toolbar { background: #15171c; border-bottom: 1px solid #262932; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-  h1 { font-size: 14px; font-weight: 800; }
-  .sub { color: #9ca3af; font-size: 11px; margin-top: 2px; }
-  .btn { background: #232733; color: #fff; border: 1px solid #333846; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #0d0f13; color: #e5e7eb;
+    font-family: system-ui, -apple-system, sans-serif;
+    height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  header, .toolbar {
+    background: #15171c; border-bottom: 1px solid #262932;
+    padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 6px; font-size: 12px; flex-shrink: 0;
+  }
+  h1 { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .sub { color: #9ca3af; font-size: 10px; margin-top: 2px; }
+  .views-badge {
+    color: #34d399; font-weight: 900; font-variant-numeric: tabular-nums;
+  }
+  .btn {
+    background: #232733; color: #fff; border: 1px solid #333846;
+    padding: 6px 9px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    user-select: none;
+  }
+  .btn:active { transform: scale(0.96); }
   .btn.white { background: #fff; color: #000; border: none; }
+  .btn.orange { background: #ea580c; color: #fff; border-color: #ea580c; }
   .btn.live { border-color: #10b98166; background: #10b98122; color: #6ee7b7; border-radius: 99px; }
-  .btn.active { background: #ea580c; border-color: #ea580c; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; display: inline-block; margin-right: 5px; animation: p 1s infinite; }
-  @keyframes p { 50% { opacity: .3; } }
-  main { flex: 1; overflow-y: auto; padding: 12px; background: #0d0f13; }
-  .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
-  .phone { background: #171a21; border: 1px solid #2b303c; border-radius: 10px; padding: 4px; cursor: pointer; transition: .15s; }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #34d399;
+    display: inline-block; animation: p 1s infinite;
+  }
+  @keyframes p { 50% { opacity: .25; transform: scale(.8); } }
+
+  main { flex: 1; overflow-y: auto; padding: 8px; background: #0d0f13; }
+
+  /* Сетка */
+  .grid { display: grid; gap: 8px; }
+  .zoom-detail .grid { grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 10px; }
+  .zoom-39 .grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+  .zoom-380 .grid { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
+  .zoom-3839 .grid { grid-template-columns: repeat(auto-fill, minmax(17px, 1fr)); gap: 2.5px; }
+
+  /* Карточка телефона */
+  .phone {
+    position: relative; background: #0b0d12; border: 1px solid #2b303c;
+    border-radius: 12px; padding: 3px; cursor: pointer; overflow: hidden;
+    transition: border-color .15s, transform .15s;
+  }
   .phone.sel { border-color: #f97316; box-shadow: 0 0 10px #f9731666; }
-  .phone.problem { border-color: #ef444488; }
-  .screen { width: 100%; aspect-ratio: 9 / 17; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #fff; text-align: center; overflow: hidden; }
-  .meta { font-size: 9px; color: #9ca3af; margin-top: 3px; display: flex; justify-content: space-between; }
-  .micro .grid { grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 3px; }
-  .micro .phone { padding: 1px; border-radius: 3px; }
-  .micro .screen { border-radius: 2px; font-size: 0; }
-  .micro .meta { display: none; }
-  .compact .grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 5px; }
-  .compact .meta { display: none; }
+  .phone.problem { border-color: #ef444488; background: #221115; }
+  .zoom-39 .phone { border-radius: 9px; padding: 2px; }
+  .zoom-380 .phone { border-radius: 4px; padding: 1px; }
+  .zoom-3839 .phone { border-radius: 3px; padding: 1px; }
+
+  /* Экран внутри телефона */
+  .screen {
+    position: relative; width: 100%; aspect-ratio: 9 / 17;
+    border-radius: 9px; overflow: hidden; background: #12141a;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .zoom-39 .screen { border-radius: 7px; }
+  .zoom-380 .screen { border-radius: 3px; aspect-ratio: 9 / 16; }
+  .zoom-3839 .screen { border-radius: 2px; aspect-ratio: 9 / 15; }
+
+  .screen video, .screen .thumb-bg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 0;
+  }
+
+  /* Анимация для мини-плиток без video */
+  .anim-wall .thumb-bg {
+    animation: reelShift 2.6s infinite alternate ease-in-out;
+  }
+  @keyframes reelShift {
+    0% { transform: scale(1) translateY(0px); filter: brightness(0.95); }
+    100% { transform: scale(1.12) translateY(-4%); filter: brightness(1.12); }
+  }
+
+  /* Оверлей рилса */
+  .reel-ui {
+    position: relative; z-index: 2; flex: 1;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 4px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, transparent 30%, transparent 65%, rgba(0,0,0,.75) 100%);
+  }
+  .reel-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 7px; font-weight: 700; color: #fff; opacity: .9;
+  }
+  .reel-side {
+    position: absolute; right: 3px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    color: #fff; font-size: 7px; font-weight: 700;
+  }
+  .reel-icon { font-size: 10px; line-height: 1; filter: drop-shadow(0 1px 2px #000); }
+  .zoom-380 .reel-ui, .zoom-3839 .reel-ui { display: none; }
+
+  .post-pill {
+    align-self: center; margin: auto 0;
+    background: linear-gradient(90deg, #f59e0b, #dc2626);
+    color: #fff; font-size: 7px; font-weight: 900;
+    padding: 2px 6px; border-radius: 99px;
+    box-shadow: 0 0 10px rgba(239,68,68,.8);
+    letter-spacing: .3px;
+  }
+  .zoom-39 .post-pill { font-size: 6px; padding: 1px 4px; }
+
+  .reel-bottom {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 7px; font-weight: 700; color: #fff;
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+  }
+  .st-ready { background: #9ca3af; }
+  .st-live { background: #34d399; animation: p 1s infinite; }
+  .st-posting { background: #fb923c; }
+  .st-problem { background: #ef4444; }
+
+  .meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 8px; color: #9ca3af; margin-top: 2px; padding: 0 1px;
+  }
+  .zoom-380 .meta, .zoom-3839 .meta { display: none; }
+
+  /* Модалка крупного предпросмотра */
+  .modal {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,.82); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    width: 260px; background: #14171f; border: 1px solid #333846;
+    border-radius: 26px; padding: 8px; box-shadow: 0 20px 60px #000;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .modal-phone {
+    position: relative; width: 100%; aspect-ratio: 9 / 17;
+    border-radius: 20px; overflow: hidden; background: #000;
+  }
+  .modal-phone video {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .modal-phone .reel-ui { position: absolute; inset: 0; padding: 10px; }
+  .modal-phone .reel-top { font-size: 10px; }
+  .modal-phone .reel-side { right: 8px; gap: 10px; font-size: 9px; }
+  .modal-phone .reel-icon { font-size: 16px; }
+  .modal-phone .reel-bottom { font-size: 10px; }
+  .modal-phone .post-pill { font-size: 10px; padding: 4px 10px; }
+  .modal-actions { display: flex; gap: 6px; }
+  .modal-actions .btn { flex: 1; justify-content: center; padding: 8px; font-size: 11px; }
 </style>
 </head>
 <body>
+
 <header>
   <div>
-    <h1>📱 Devices</h1>
-    <div class="sub"><span id="totalPhones">3,839</span> phones · <span id="slots">18,059</span> of 18,096 slots used</div>
+    <h1>📱 Devices <span style="font-size:10px;color:#34d399">● LIVE FARM</span></h1>
+    <div class="sub">
+      <span>3,839 phones</span> · <span>18,059 of 18,096 slots</span> ·
+      👁 <span id="views" class="views-badge">499,291,068</span>
+    </div>
   </div>
-  <div style="display:flex;gap:6px">
-    <button class="btn" onclick="refreshAll()">↻ Refresh all phones</button>
+  <div style="display:flex;gap:5px">
+    <button class="btn" onclick="refreshAll()">↻ Refresh</button>
     <button class="btn white" onclick="postAction(false)">▶ Post a reel</button>
   </div>
 </header>
+
 <div class="toolbar">
-  <div style="display:flex;gap:6px;align-items:center">
+  <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
     <button class="btn" onclick="selectVisible()">Select all <span id="visCount">39</span></button>
     <button class="btn live" onclick="postAction(true)"><span class="dot"></span>Live on for all</button>
+    <button class="btn orange" onclick="wakeVideos()">🔊 Включить видео</button>
   </div>
   <div style="display:flex;gap:4px">
+    <button class="btn" id="z12" onclick="setZoom(12)">12</button>
     <button class="btn active" id="z39" onclick="setZoom(39)">39</button>
     <button class="btn" id="z380" onclick="setZoom(380)">380</button>
     <button class="btn" id="z3839" onclick="setZoom(3839)">3,839</button>
   </div>
 </div>
-<main id="main"><div id="grid" class="grid"></div></main>
+
+<main id="main" class="zoom-39">
+  <div id="grid" class="grid"></div>
+</main>
+
+<!-- Модалка предпросмотра телефона -->
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <div class="modal-phone" id="modalPhone"></div>
+    <div class="modal-actions">
+      <button class="btn" id="soundBtn" onclick="toggleSound()">🔇 Звук</button>
+      <button class="btn white" onclick="postFromModal()">▶ Post</button>
+      <button class="btn" onclick="closeModal()">✕</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const TOTAL = 3839;
-let zoom = 39, slots = 18059, devices = [], selected = new Set();
-const colors = ['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899'];
+let zoom = 39, slots = 18059, viewsCount = 499291068;
+let devices = [], selected = new Set(), activeVideos = new Set();
+let currentModalId = null, modalMuted = true;
+
+const VIDEO_URLS = [
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4'
+];
+
+const CAPTIONS = [
+  'POV: when the algorithm finally picks you up 🔥',
+  'Wait till the end 😱 #viral #fyp',
+  'Nobody talks about this growth hack...',
+  'This took 8,150 phones to test 😂',
+  '3am phone farm goes brrrr ⚡',
+  'Instagram Reels meta right now'
+];
+
+const PALETTES = [
+  ['#f59e0b', '#dc2626', '#18181b'],
+  ['#ec4899', '#7c3aed', '#09090b'],
+  ['#10b981', '#0ea5e9', '#0f172a'],
+  ['#f97316', '#eab308', '#1c1917'],
+  ['#ef4444', '#9333ea', '#111827'],
+  ['#06b6d4', '#3b82f6', '#020617']
+];
+
+// Генерируем цветные мини-превью для стены
+const THUMB_CACHE = [];
+function getThumb(i) {
+  if (THUMB_CACHE[i]) return THUMB_CACHE[i];
+  const c = document.createElement('canvas');
+  c.width = 90; c.height = 160;
+  const ctx = c.getContext('2d');
+  const pal = PALETTES[i % PALETTES.length];
+  const g = ctx.createLinearGradient(0, 0, 0, 160);
+  g.addColorStop(0, pal[0]);
+  g.addColorStop(0.55, pal[1]);
+  g.addColorStop(1, pal[2]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 90, 160);
+
+  // Силуэт/контент кадра
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.arc(45, 68, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('REEL #' + (1000 + i), 45, 128);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillRect(12, 138, 66, 5);
+  const url = c.toDataURL();
+  THUMB_CACHE[i] = url;
+  return url;
+}
 
 function init() {
   for (let i = 1; i <= TOTAL; i++) {
-    const r = Math.sin(i * 999) * 10000;
+    const r = Math.sin(i * 999.13) * 10000;
     const frac = r - Math.floor(r);
     let status = 'ready';
-    if (frac > 0.93) status = 'problem';
-    else if (frac > 0.75) status = 'live';
-    else if (frac > 0.70) status = 'posting';
-    devices.push({ id: i, handle: 'reels_' + (1000 + i), status, color: colors[i % colors.length], progress: Math.floor(20 + frac * 70) });
+    if (frac > 0.955) status = 'problem';
+    else if (frac > 0.78) status = 'live';
+    else if (frac > 0.71) status = 'posting';
+
+    devices.push({
+      id: i,
+      handle: 'reels_' + (1000 + i),
+      status,
+      progress: Math.floor(20 + frac * 70),
+      video: VIDEO_URLS[i % VIDEO_URLS.length],
+      thumb: getThumb(i % 24),
+      caption: CAPTIONS[i % CAPTIONS.length],
+      likes: (1 + Math.floor(frac * 90)) + 'K'
+    });
   }
-  devices.sort((a,b) => (b.status==='problem'?1:0) - (a.status==='problem'?1:0));
+  devices.sort((a, b) => (b.status === 'problem' ? 1 : 0) - (a.status === 'problem' ? 1 : 0));
   render();
+
+  // Тикающий счётчик просмотров
+  setInterval(() => {
+    viewsCount += Math.floor(15 + Math.random() * 85);
+    document.getElementById('views').textContent = viewsCount.toLocaleString('en-US');
+  }, 300);
 }
 
 function setZoom(n) {
   zoom = n;
-  ['39','380','3839'].forEach(z => document.getElementById('z'+z).classList.toggle('active', Number(z)===n));
+  ['12', '39', '380', '3839'].forEach(z => {
+    const el = document.getElementById('z' + z);
+    if (el) el.classList.toggle('active', Number(z) === n);
+  });
   render();
 }
 
 function render() {
   const main = document.getElementById('main');
   const grid = document.getElementById('grid');
-  main.className = zoom >= 3000 ? 'micro' : zoom >= 300 ? 'compact' : '';
+  activeVideos.forEach(v => { try { v.pause(); } catch (e) {} });
+  activeVideos.clear();
+
+  const modeClass = zoom <= 12 ? 'zoom-detail' : zoom === 39 ? 'zoom-39' : zoom === 380 ? 'zoom-380' : 'zoom-3839';
+  main.className = modeClass;
   document.getElementById('visCount').textContent = zoom.toLocaleString();
-  grid.innerHTML = devices.slice(0, zoom).map(d => {
-    const bg = d.status === 'problem' ? '#2b1215' : d.status === 'live' ? '#064e3b' : d.status === 'posting' ? '#7c2d12' : d.color + '33';
-    const txt = d.status === 'problem' ? '⚠️' : d.status === 'live' ? '● LIVE' : d.status === 'posting' ? d.progress+'%' : '';
-    return `<div class="phone ${selected.has(d.id)?'sel':''} ${d.status==='problem'?'problem':''}" onclick="toggle(${d.id})">
-      <div class="screen" style="background:${bg}">${txt}</div>
-      <div class="meta"><span>@${d.handle}</span><span>#${d.id}</span></div>
-    </div>`;
+
+  const useRealVideo = zoom <= 39;
+  const slice = devices.slice(0, zoom);
+
+  grid.innerHTML = slice.map(d => {
+    const bg = d.thumb;
+    const isProblem = d.status === 'problem';
+    const isLive = d.status === 'live';
+    const isPosting = d.status === 'posting';
+    const stClass = isProblem ? 'st-problem' : isLive ? 'st-live' : isPosting ? 'st-posting' : 'st-ready';
+    const stText = isProblem ? 'ERR' : isLive ? 'LIVE' : isPosting ? d.progress + '%' : 'RDY';
+
+    // В режиме 39/12 подключаем <video>, но не больше 12 одновременно (для Safari)
+    const allowVideo = useRealVideo && !isProblem && d.id <= 12;
+
+    return `
+      <div class="phone ${selected.has(d.id) ? 'sel' : ''} ${isProblem ? 'problem' : ''} ${!useRealVideo ? 'anim-wall' : ''}" onclick="openModal(${d.id})">
+        <div class="screen">
+          ${allowVideo
+            ? `<video muted loop playsinline webkit-playsinline preload="metadata" poster="${bg}" data-vid="${d.id}">
+                 <source src="${d.video}" type="video/mp4">
+               </video>`
+            : `<div class="thumb-bg" style="background-image:url(${bg});background-size:cover;background-position:center"></div>`
+          }
+
+          <div class="reel-ui">
+            <div class="reel-top">
+              <span>9:41</span>
+              <span>${isLive ? '● LIVE' : '5G'}</span>
+            </div>
+
+            <div class="post-pill">${isProblem ? '⚠️ ERROR' : isLive ? '🔥 POSTED' : isPosting ? '⏳ ' + d.progress + '%' : '🔥 POST'}</div>
+
+            <div class="reel-side">
+              <div><div class="reel-icon">❤️</div>${d.likes}</div>
+              <div><div class="reel-icon">💬</div>${(d.id % 900) + 100}</div>
+              <div><div class="reel-icon">↗️</div></div>
+            </div>
+
+            <div class="reel-bottom">
+              <span style="max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@${d.handle}</span>
+              <span class="status-dot ${stClass}"></span>
+            </div>
+          </div>
+        </div>
+        <div class="meta">
+          <span>@${d.handle}</span>
+          <span>${stText}</span>
+        </div>
+      </div>
+    `;
   }).join('');
+
+  // Запускаем видимые видео (до 12 штук) и вешаем IntersectionObserver
+  if (useRealVideo) {
+    const vids = grid.querySelectorAll('video');
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const v = entry.target;
+        if (entry.isIntersecting && activeVideos.size < 12) {
+          v.muted = true;
+          v.play().catch(() => {});
+          activeVideos.add(v);
+        } else if (!entry.isIntersecting) {
+          v.pause();
+          activeVideos.delete(v);
+        }
+      });
+    }, { threshold: 0.15 });
+
+    vids.forEach(v => obs.observe(v));
+    // Пробуем запустить сразу
+    setTimeout(() => {
+      vids.forEach(v => {
+        if (activeVideos.size < 12) {
+          v.muted = true;
+          v.play().catch(() => {});
+          activeVideos.add(v);
+        }
+      });
+    }, 100);
+  }
 }
 
-function toggle(id) { selected.has(id) ? selected.delete(id) : selected.add(id); render(); }
-function selectVisible() { devices.slice(0, zoom).forEach(d => selected.add(d.id)); render(); }
+function wakeVideos() {
+  const vids = document.querySelectorAll('video');
+  vids.forEach(v => {
+    if (activeVideos.size < 12) {
+      v.muted = true;
+      v.play().catch(() => {});
+      activeVideos.add(v);
+    }
+  });
+}
+
+function toggle(id) {
+  selected.has(id) ? selected.delete(id) : selected.add(id);
+  render();
+}
+
+function selectVisible() {
+  devices.slice(0, zoom).forEach(d => selected.add(d.id));
+  render();
+}
 
 function postAction(isLive) {
   if (selected.size === 0) selectVisible();
-  devices.forEach(d => { if (selected.has(d.id)) { d.status = isLive ? 'live' : 'posting'; d.progress = 45; } });
-  slots = Math.min(18096, slots + selected.size);
-  document.getElementById('slots').textContent = slots.toLocaleString();
+  const targets = selected.size ? Array.from(selected) : devices.slice(0, zoom).map(d => d.id);
+  const tset = new Set(targets);
+
+  devices.forEach(d => {
+    if (tset.has(d.id)) {
+      d.status = isLive ? 'live' : 'posting';
+      d.progress = isLive ? 100 : 35;
+    }
+  });
+
+  slots = Math.min(18096, slots + targets.length);
+  viewsCount += targets.length * 12500;
   render();
-  if (!isLive) { setTimeout(() => { devices.forEach(d => { if (selected.has(d.id)) d.status = 'live'; }); render(); }, 900); }
+
+  if (!isLive) {
+    setTimeout(() => {
+      devices.forEach(d => { if (tset.has(d.id)) { d.status = 'live'; d.progress = 100; } });
+      render();
+    }, 1000);
+  }
 }
 
-function refreshAll() { devices.forEach(d => { if (d.status === 'problem') d.status = 'ready'; }); render(); }
+function refreshAll() {
+  devices.forEach(d => {
+    if (d.status === 'problem') {
+      d.status = 'ready';
+      d.video = VIDEO_URLS[Math.floor(Math.random() * VIDEO_URLS.length)];
+    }
+  });
+  render();
+}
+
+/* === Крупный предпросмотр телефона === */
+function openModal(id) {
+  const d = devices.find(x => x.id === id);
+  if (!d) return;
+  currentModalId = id;
+  modalMuted = true;
+
+  const mp = document.getElementById('modalPhone');
+  mp.innerHTML = `
+    <video src="${d.video}" autoplay loop muted playsinline webkit-playsinline></video>
+    <div class="reel-ui">
+      <div class="reel-top"><span>9:41</span><span>${d.status === 'live' ? '● LIVE' : '5G'}</span></div>
+      <div class="post-pill">🔥 POST</div>
+      <div class="reel-side">
+        <div><div class="reel-icon">❤️</div>${d.likes}</div>
+        <div><div class="reel-icon">💬</div>${(d.id % 900) + 100}</div>
+        <div><div class="reel-icon">↗️</div>Share</div>
+      </div>
+      <div class="reel-bottom">
+        <span>@${d.handle} · ${d.caption}</span>
+        <span class="status-dot ${d.status==='live'?'st-live':'st-ready'}"></span>
+      </div>
+    </div>
+  `;
+  document.getElementById('soundBtn').textContent = '🔇 Звук';
+  document.getElementById('modal').classList.add('open');
+}
+
+function toggleSound() {
+  const v = document.querySelector('#modalPhone video');
+  if (!v) return;
+  modalMuted = !modalMuted;
+  v.muted = modalMuted;
+  if (!modalMuted) v.play().catch(() => {});
+  document.getElementById('soundBtn').textContent = modalMuted ? '🔇 Звук' : '🔊 Звук';
+}
+
+function postFromModal() {
+  if (currentModalId) {
+    selected.add(currentModalId);
+    postAction(false);
+    viewsCount += 850000;
+  }
+}
+
+function closeModal() {
+  const v = document.querySelector('#modalPhone video');
+  if (v) v.pause();
+  document.getElementById('modal').classList.remove('open');
+  currentModalId = null;
+}
+
 init();
 </script>
 </body>
